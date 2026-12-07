@@ -1,0 +1,85 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { isValidHttpUrl, safeHttpUrlSchema } from '../src/lib/validation.ts';
+import { buildDynamicZodSchema } from '../src/features/engine/schemaBuilder.ts';
+import type { ProjectTypeField } from '../src/lib/types.ts';
+
+describe('URL Safety Validation (SEC-07)', () => {
+  it('accepts valid http and https URLs', () => {
+    assert.equal(isValidHttpUrl('https://example.com/demo'), true);
+    assert.equal(isValidHttpUrl('http://localhost:5173/test'), true);
+    assert.equal(safeHttpUrlSchema.safeParse('https://github.com/org/repo').success, true);
+  });
+
+  it('rejects dangerous URL schemes', () => {
+    const dangerous = [
+      'javascript:alert(1)',
+      'JAVASCRIPT:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:msgbox(1)',
+      'file:///etc/passwd',
+      'not-a-url',
+      '',
+    ];
+    for (const url of dangerous) {
+      assert.equal(isValidHttpUrl(url), false, `Expected rejection for: ${url}`);
+      assert.equal(safeHttpUrlSchema.safeParse(url).success, false);
+    }
+  });
+
+  it('rejects oversized URLs (>2048 chars)', () => {
+    const longUrl = 'https://example.com/' + 'a'.repeat(2050);
+    assert.equal(isValidHttpUrl(longUrl), false);
+  });
+});
+
+describe('Universal Project Engine Dynamic Schema Validation', () => {
+  const sampleFields: ProjectTypeField[] = [
+    {
+      id: '1',
+      project_type_id: 'type-1',
+      field_key: 'working_principle',
+      label: 'Working Principle',
+      field_type: 'markdown',
+      is_required: true,
+      validation_rules: { minLength: 10, maxLength: 500 },
+      display_section: 'overview',
+      display_order: 1,
+      placeholder: null,
+      help_text: null,
+      is_filterable: false,
+    },
+    {
+      id: '2',
+      project_type_id: 'type-1',
+      field_key: 'demo_video_url',
+      label: 'Demo Video URL',
+      field_type: 'url',
+      is_required: false,
+      validation_rules: {},
+      display_section: 'media',
+      display_order: 2,
+      placeholder: null,
+      help_text: null,
+      is_filterable: false,
+    },
+  ];
+
+  const schema = buildDynamicZodSchema(sampleFields);
+
+  it('rejects missing required fields and unsafe dynamic URLs', () => {
+    const res = schema.safeParse({
+      working_principle: 'short',
+      demo_video_url: 'javascript:alert(1)',
+    });
+    assert.equal(res.success, false);
+  });
+
+  it('accepts valid dynamic field values', () => {
+    const res = schema.safeParse({
+      working_principle: 'This circuit samples temperature every 5 minutes using I2C.',
+      demo_video_url: 'https://youtube.com/watch?v=dQw4w9WgXcQ',
+    });
+    assert.equal(res.success, true);
+  });
+});

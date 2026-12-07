@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, Clock, FolderKanban, Users, XCircle } from 'lucide-react';
+import { Badge, Card, Skeleton } from '../../components/ui';
+import { supabase } from '../../lib/supabase';
+
+interface AdminMetrics {
+  totalUsers: number;
+  publishedProjects: number;
+  pendingSubmissions: number;
+  rejectedSubmissions: number;
+}
+
+interface AuditLogItem {
+  id: string;
+  action: string;
+  target_type: string | null;
+  created_at: string;
+}
+
+export function AdminOverviewPage() {
+  const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
+  const [recentLogs, setRecentLogs] = useState<AuditLogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    Promise.all([
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+      supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'pending_review'),
+      supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'rejected'),
+      supabase
+        .from('audit_logs')
+        .select('id, action, target_type, created_at')
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ]).then(([usersRes, pubRes, pendRes, rejRes, logsRes]) => {
+      setMetrics({
+        totalUsers: usersRes.count ?? 0,
+        publishedProjects: pubRes.count ?? 0,
+        pendingSubmissions: pendRes.count ?? 0,
+        rejectedSubmissions: rejRes.count ?? 0,
+      });
+      setRecentLogs((logsRes.data as AuditLogItem[]) ?? []);
+      setLoading(false);
+    });
+  }, []);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Admin Overview</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Platform moderation metrics and recent administrative activity.
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card padding="md">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase">Total Users</span>
+              <Users className="h-4 w-4 text-blue-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-slate-900">{metrics?.totalUsers ?? 0}</p>
+          </Card>
+
+          <Card padding="md">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase">Published Projects</span>
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-slate-900">
+              {metrics?.publishedProjects ?? 0}
+            </p>
+          </Card>
+
+          <Link to="/admin/projects" className="block">
+            <Card hoverable padding="md">
+              <div className="flex items-center justify-between text-slate-500">
+                <span className="text-xs font-medium uppercase">Pending Review</span>
+                <Clock className="h-4 w-4 text-amber-600" />
+              </div>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {metrics?.pendingSubmissions ?? 0}
+              </p>
+            </Card>
+          </Link>
+
+          <Card padding="md">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="text-xs font-medium uppercase">Rejected</span>
+              <XCircle className="h-4 w-4 text-red-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-slate-900">
+              {metrics?.rejectedSubmissions ?? 0}
+            </p>
+          </Card>
+        </div>
+      )}
+
+      <Card padding="lg">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-slate-900">Recent Administrative Activity</h2>
+          <FolderKanban className="h-4 w-4 text-slate-400" />
+        </div>
+
+        {recentLogs.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-500">No administrative audit entries recorded yet.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-slate-100">
+            {recentLogs.map((log) => (
+              <div key={log.id} className="flex items-center justify-between py-2.5 text-sm">
+                <div className="flex items-center gap-2">
+                  <Badge variant="neutral">{log.action}</Badge>
+                  {log.target_type && <span className="text-slate-600">{log.target_type}</span>}
+                </div>
+                <span className="text-xs text-slate-500">
+                  {new Date(log.created_at).toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

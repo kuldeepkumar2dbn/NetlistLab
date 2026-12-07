@@ -1,0 +1,114 @@
+export type UserRole = 'user' | 'admin';
+
+export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
+
+export type ProjectStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'published'
+  | 'rejected'
+  | 'archived';
+
+export type FieldType =
+  | 'text'
+  | 'textarea'
+  | 'markdown'
+  | 'url'
+  | 'number'
+  | 'boolean'
+  | 'select'
+  | 'multi_select'
+  | 'list'
+  | 'key_value_list'
+  | 'asset_image'
+  | 'asset_file'
+  | 'asset_video'
+  | 'code_snippet';
+
+export interface ProfileSummary {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: UserRole;
+}
+
+export interface Category {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  icon_name: string | null;
+  display_order: number;
+}
+
+export interface ProjectType {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  icon_name: string | null;
+}
+
+export interface ValidationRules {
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  options?: string[];
+  allowedMimes?: string[];
+  maxBytes?: number;
+  maxItems?: number;
+}
+
+export interface ProjectTypeField {
+  id: string;
+  project_type_id: string;
+  field_key: string;
+  label: string;
+  field_type: FieldType;
+  is_required: boolean;
+  validation_rules: ValidationRules;
+  display_section: string;
+  display_order: number;
+  placeholder: string | null;
+  help_text: string | null;
+  is_filterable: boolean;
+}
+
+export interface ProjectStep {
+  step_number: number;
+  title: string;
+  content: string;
+}
+
+export interface ProjectFieldSectionItem {
+  field_key: string;
+  label: string;
+  field_type: FieldType;
+  display_section: string;
+  value: string | string[] | Array<{ key: string; value: string }> | boolean | number;
+}
+
+export interface PublicProject {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  difficulty: DifficultyLevel;
+  status: ProjectStatus;
+  category: Category;
+  project_type: ProjectType;
+  author: ProfileSummary;
+  technologies: string[];
+  thumbnail_url: string | null;
+  repo_url: string | null;
+  live_url: string | null;
+  view_count: number;
+  rating_avg: number;
+  rating_count: number;
+  published_at: string;
+  steps: ProjectStep[];
+  type_fields: ProjectFieldSectionItem[];
+}
