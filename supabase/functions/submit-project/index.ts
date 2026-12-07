@@ -1,14 +1,5 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
-import { checkRateLimit, getClients } from '../_shared/security.ts';
-
-function isValidHttpUrl(val: string): boolean {
-  try {
-    const u = new URL(val);
-    return u.protocol === 'http:' || u.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
+import { checkRateLimit, getClients, isValidHttpUrl } from '../_shared/security.ts';
 
 function slugify(input: string): string {
   const base = input

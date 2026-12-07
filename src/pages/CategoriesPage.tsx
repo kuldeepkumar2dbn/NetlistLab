@@ -1,15 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bot, Cpu, Globe, Sparkles, Terminal } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { CategoryIcon } from '../components/project/CategoryIcon';
 import { Badge, Card } from '../components/ui';
 import { getCategories, getPublishedProjects } from '../features/projects/projectService';
-
-const categoryIcons: Record<string, React.ReactNode> = {
-  Cpu: <Cpu className="h-6 w-6" aria-hidden="true" />,
-  Globe: <Globe className="h-6 w-6" aria-hidden="true" />,
-  Sparkles: <Sparkles className="h-6 w-6" aria-hidden="true" />,
-  Bot: <Bot className="h-6 w-6" aria-hidden="true" />,
-  Terminal: <Terminal className="h-6 w-6" aria-hidden="true" />,
-};
 
 export function CategoriesPage() {
   const categories = getCategories();
@@ -32,7 +25,7 @@ export function CategoriesPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                      {categoryIcons[cat.icon_name ?? 'Cpu'] ?? <Cpu className="h-6 w-6" />}
+                      <CategoryIcon iconName={cat.icon_name} className="h-6 w-6" />
                     </div>
                     <Badge variant="neutral">
                       {total} {total === 1 ? 'project' : 'projects'}

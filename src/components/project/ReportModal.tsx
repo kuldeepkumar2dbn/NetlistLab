@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Modal, Select, Textarea } from '../ui';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth } from '../../features/auth/useAuth';
 import { supabase } from '../../lib/supabase';
 
 interface ReportModalProps {

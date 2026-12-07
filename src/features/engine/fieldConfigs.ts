@@ -2,6 +2,14 @@ import { SAMPLE_PROJECT_TYPES } from '../../data/sampleCatalog';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { ProjectType, ProjectTypeField } from '../../lib/types';
 
+export const ENGINE_SECTION_TITLES: Record<string, string> = {
+  overview: 'Project Overview',
+  technical: 'Technical Specifications',
+  media: 'Media & Demonstrations',
+  outcomes: 'Challenges & Learning Outcomes',
+  details: 'Additional Details',
+};
+
 /**
  * Fallback field definitions matching supabase/seed.sql so the Universal Project Engine
  * can be previewed and tested locally even before connecting a live Supabase project.

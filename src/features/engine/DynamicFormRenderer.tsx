@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Card, Input, Select, Textarea } from '../../components/ui';
 import { ProjectTypeField } from '../../lib/types';
+import { ENGINE_SECTION_TITLES } from './fieldConfigs';
 import { DynamicFieldValue, DynamicValuesMap } from './schemaBuilder';
 
 interface DynamicFormRendererProps {
@@ -9,14 +10,6 @@ interface DynamicFormRendererProps {
   errors: Record<string, string>;
   onChange: (fieldKey: string, value: DynamicFieldValue) => void;
 }
-
-const SECTION_TITLES: Record<string, string> = {
-  overview: 'Project Overview',
-  technical: 'Technical Specifications',
-  media: 'Media & Demonstrations',
-  outcomes: 'Challenges & Learning Outcomes',
-  details: 'Additional Details',
-};
 
 export function DynamicFormRenderer({
   fields,
@@ -40,7 +33,7 @@ export function DynamicFormRenderer({
         return (
           <Card key={sectionKey} padding="lg" className="space-y-5">
             <h2 className="text-lg font-semibold text-slate-900">
-              {SECTION_TITLES[sectionKey] ?? sectionKey}
+              {ENGINE_SECTION_TITLES[sectionKey] ?? sectionKey}
             </h2>
 
             {sectionFields.map((field) => {

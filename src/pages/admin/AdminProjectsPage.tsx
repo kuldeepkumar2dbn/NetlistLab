@@ -16,6 +16,7 @@ interface ModerationProject {
 export function AdminProjectsPage() {
   const [projects, setProjects] = useState<ModerationProject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ProjectStatus>('pending_review');
   const [rejectTarget, setRejectTarget] = useState<ModerationProject | null>(null);
   const [feedback, setFeedback] = useState('');
@@ -27,13 +28,18 @@ export function AdminProjectsPage() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     supabase
       .from('projects')
       .select('id, slug, title, summary, status, created_at')
       .eq('status', statusFilter)
       .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        setProjects((data as ModerationProject[]) ?? []);
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError('Unable to load moderation queue right now.');
+        } else {
+          setProjects((data as ModerationProject[]) ?? []);
+        }
         setLoading(false);
       });
   }, [statusFilter]);
@@ -82,6 +88,12 @@ export function AdminProjectsPage() {
           ))}
         </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <Skeleton className="h-40 w-full" />

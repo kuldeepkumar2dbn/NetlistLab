@@ -9,7 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth } from '../../features/auth/useAuth';
 
 const adminNav = [
   { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },

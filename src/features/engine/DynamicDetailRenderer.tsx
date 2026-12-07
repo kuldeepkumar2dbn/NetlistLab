@@ -1,7 +1,8 @@
 import { CheckCircle2, ExternalLink } from 'lucide-react';
 import { Badge, Card } from '../../components/ui';
-import { ProjectTypeField } from '../../lib/types';
+import { FieldType, ProjectTypeField } from '../../lib/types';
 import { isValidHttpUrl } from '../../lib/validation';
+import { ENGINE_SECTION_TITLES } from './fieldConfigs';
 import { DynamicFieldValue, DynamicValuesMap } from './schemaBuilder';
 
 interface DynamicDetailRendererProps {
@@ -9,20 +10,20 @@ interface DynamicDetailRendererProps {
   values: DynamicValuesMap;
 }
 
-const SECTION_TITLES: Record<string, string> = {
-  overview: 'Project Overview',
-  technical: 'Technical Specifications',
-  media: 'Media & Demonstrations',
-  outcomes: 'Challenges & Learning Outcomes',
-  details: 'Additional Details',
-};
-
-function renderValue(field: ProjectTypeField, value: DynamicFieldValue) {
-  if (field.field_type === 'boolean') {
+export function DynamicFieldValueDisplay({
+  fieldType,
+  value,
+  fieldKey,
+}: {
+  fieldType: FieldType;
+  value: DynamicFieldValue;
+  fieldKey?: string;
+}) {
+  if (fieldType === 'boolean') {
     return <Badge variant={value ? 'primary' : 'neutral'}>{value ? 'Yes' : 'No'}</Badge>;
   }
 
-  if (field.field_type === 'url' && typeof value === 'string' && isValidHttpUrl(value)) {
+  if (fieldType === 'url' && typeof value === 'string' && isValidHttpUrl(value)) {
     return (
       <a
         href={value}
@@ -36,7 +37,7 @@ function renderValue(field: ProjectTypeField, value: DynamicFieldValue) {
     );
   }
 
-  if (field.field_type === 'list' && Array.isArray(value)) {
+  if (fieldType === 'list' && Array.isArray(value)) {
     return (
       <ul className="space-y-1.5 text-sm text-slate-700">
         {(value as string[]).map((item, idx) => (
@@ -49,7 +50,7 @@ function renderValue(field: ProjectTypeField, value: DynamicFieldValue) {
     );
   }
 
-  if (field.field_type === 'key_value_list' && Array.isArray(value)) {
+  if (fieldType === 'key_value_list' && Array.isArray(value)) {
     const rows = value as Array<{ key: string; value: string }>;
     return (
       <div className="overflow-hidden rounded-lg border border-slate-200">
@@ -67,11 +68,19 @@ function renderValue(field: ProjectTypeField, value: DynamicFieldValue) {
     );
   }
 
-  if (field.field_type === 'code_snippet') {
+  if (fieldType === 'code_snippet') {
     return (
       <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-900 p-4 font-mono text-xs text-slate-100">
         <code>{String(value)}</code>
       </pre>
+    );
+  }
+
+  if (fieldKey === 'input_output_examples' && typeof value === 'string') {
+    return (
+      <div className="whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800">
+        {value}
+      </div>
     );
   }
 
@@ -100,7 +109,7 @@ export function DynamicDetailRenderer({ fields, values }: DynamicDetailRendererP
         return (
           <Card key={sectionKey} padding="lg" className="space-y-5">
             <h2 className="text-xl font-semibold text-slate-900">
-              {SECTION_TITLES[sectionKey] ?? sectionKey}
+              {ENGINE_SECTION_TITLES[sectionKey] ?? sectionKey}
             </h2>
             {sectionFields.map((field) => (
               <div
@@ -110,7 +119,11 @@ export function DynamicDetailRenderer({ fields, values }: DynamicDetailRendererP
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {field.label}
                 </h3>
-                {renderValue(field, values[field.field_key]!)}
+                <DynamicFieldValueDisplay
+                  fieldType={field.field_type}
+                  value={values[field.field_key]!}
+                  fieldKey={field.field_key}
+                />
               </div>
             ))}
           </Card>

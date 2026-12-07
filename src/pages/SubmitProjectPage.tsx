@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 import { DynamicDetailRenderer } from '../features/engine/DynamicDetailRenderer';
 import { DynamicFormRenderer } from '../features/engine/DynamicFormRenderer';
 import {

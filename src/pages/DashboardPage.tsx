@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, FolderPlus, Layers } from 'lucide-react';
 import { Badge, BadgeVariant, Button, Card, EmptyState, Skeleton } from '../components/ui';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
 import { ProjectStatus } from '../lib/types';
 
@@ -27,17 +27,23 @@ export function DashboardPage() {
   const { user, profile, isLoading: authLoading, isConfigured } = useAuth();
   const [projects, setProjects] = useState<DashboardProject[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase || !user) return;
     setLoading(true);
+    setLoadError(null);
     supabase
       .from('projects')
       .select('id, slug, title, status, difficulty, updated_at')
       .eq('author_id', user.id)
       .order('updated_at', { ascending: false })
-      .then(({ data }) => {
-        setProjects((data as DashboardProject[]) ?? []);
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError('Unable to load your projects right now. Please try again.');
+        } else {
+          setProjects((data as DashboardProject[]) ?? []);
+        }
         setLoading(false);
       });
   }, [user]);
@@ -88,6 +94,11 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-8">
+        {loadError && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+            {loadError}
+          </div>
+        )}
         {loading ? (
           <div className="space-y-3">
             <Skeleton className="h-20 w-full" />

@@ -16,6 +16,7 @@ interface ReportRow {
 export function AdminReportsPage() {
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadReports = useCallback(() => {
@@ -24,13 +25,18 @@ export function AdminReportsPage() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     supabase
       .from('reports')
       .select('id, target_type, target_id, reason, details, status, created_at')
       .order('created_at', { ascending: false })
       .limit(50)
-      .then(({ data }) => {
-        setReports((data as ReportRow[]) ?? []);
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError('Unable to load reports right now.');
+        } else {
+          setReports((data as ReportRow[]) ?? []);
+        }
         setLoading(false);
       });
   }, []);
@@ -57,6 +63,12 @@ export function AdminReportsPage() {
           Review community-submitted content reports. Every resolution is recorded in audit logs.
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <Skeleton className="h-40 w-full" />

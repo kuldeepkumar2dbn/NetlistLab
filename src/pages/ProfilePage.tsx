@@ -23,6 +23,7 @@ export function ProfilePage() {
   const [profile, setProfile] = useState<PublicProfileData | null>(null);
   const [projects, setProjects] = useState<PublicProject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     const cleanUsername = username.toLowerCase();
@@ -52,14 +53,19 @@ export function ProfilePage() {
     }
 
     setLoading(true);
+    setLoadError(null);
     supabase
       .from('profiles')
       .select('id, username, display_name, bio, website_url, github_url, skills')
       .eq('username', cleanUsername)
       .eq('is_suspended', false)
       .maybeSingle()
-      .then(({ data }) => {
-        setProfile((data as PublicProfileData) ?? null);
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError('Unable to load this profile right now.');
+        } else {
+          setProfile((data as PublicProfileData) ?? null);
+        }
         setLoading(false);
       });
   }, [username]);
@@ -69,6 +75,14 @@ export function ProfilePage() {
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
         <Skeleton className="h-36 w-full" />
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+        <EmptyState title="Failed to load profile" description={loadError} />
       </div>
     );
   }

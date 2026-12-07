@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
 import { Button, Card, Input } from '../components/ui';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 
 const registerSchema = z.object({
   displayName: z.string().trim().min(2, 'Display name must be at least 2 characters.').max(80),

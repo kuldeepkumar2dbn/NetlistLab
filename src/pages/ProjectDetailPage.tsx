@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   Code2,
   ExternalLink,
   Eye,
@@ -16,64 +15,9 @@ import { ProjectCommunitySection } from '../components/project/ProjectCommunityS
 import { ProjectMediaGallery } from '../components/project/ProjectMediaGallery';
 import { ReportModal } from '../components/project/ReportModal';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
+import { DynamicFieldValueDisplay } from '../features/engine/DynamicDetailRenderer';
 import { getProjectBySlug, getRelatedProjects } from '../features/projects/projectService';
-import { ProjectFieldSectionItem } from '../lib/types';
 import { isValidHttpUrl } from '../lib/validation';
-
-function renderFieldValue(item: ProjectFieldSectionItem) {
-  if (item.field_type === 'boolean') {
-    return (
-      <Badge variant={item.value ? 'primary' : 'neutral'}>
-        {item.value ? 'Yes' : 'No'}
-      </Badge>
-    );
-  }
-
-  if (item.field_type === 'list' && Array.isArray(item.value)) {
-    return (
-      <ul className="space-y-1.5 text-sm text-slate-700">
-        {(item.value as string[]).map((entry, idx) => (
-          <li key={idx} className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-            <span>{entry}</span>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  if (item.field_type === 'key_value_list' && Array.isArray(item.value)) {
-    const rows = item.value as Array<{ key: string; value: string }>;
-    return (
-      <div className="overflow-hidden rounded-lg border border-slate-200">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <tbody className="divide-y divide-slate-200 bg-white">
-            {rows.map((row, idx) => (
-              <tr key={idx}>
-                <td className="px-4 py-2.5 font-medium text-slate-900">{row.key}</td>
-                <td className="px-4 py-2.5 text-slate-600">{row.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
-  if (item.field_key === 'input_output_examples' && typeof item.value === 'string') {
-    return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 whitespace-pre-line">
-        {item.value}
-      </div>
-    );
-  }
-
-  return (
-    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">
-      {String(item.value)}
-    </p>
-  );
-}
 
 export function ProjectDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>();
@@ -180,7 +124,11 @@ export function ProjectDetailPage() {
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                     {field.label}
                   </h3>
-                  {renderFieldValue(field)}
+                  <DynamicFieldValueDisplay
+                    fieldType={field.field_type}
+                    value={field.value}
+                    fieldKey={field.field_key}
+                  />
                 </div>
               ))}
             </Card>

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { AlertCircle, CheckCircle2, Lock } from 'lucide-react';
 import { Button, Card, Input } from '../components/ui';
-import { useAuth } from '../features/auth/AuthContext';
+import { useAuth } from '../features/auth/useAuth';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.'),

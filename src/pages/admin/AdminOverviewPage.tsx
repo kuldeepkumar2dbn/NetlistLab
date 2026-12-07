@@ -22,6 +22,7 @@ export function AdminOverviewPage() {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [recentLogs, setRecentLogs] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -40,6 +41,9 @@ export function AdminOverviewPage() {
         .order('created_at', { ascending: false })
         .limit(8),
     ]).then(([usersRes, pubRes, pendRes, rejRes, logsRes]) => {
+      if (usersRes.error || pubRes.error || pendRes.error || rejRes.error || logsRes.error) {
+        setLoadError('Unable to load some admin metrics.');
+      }
       setMetrics({
         totalUsers: usersRes.count ?? 0,
         publishedProjects: pubRes.count ?? 0,
@@ -59,6 +63,12 @@ export function AdminOverviewPage() {
           Platform moderation metrics and recent administrative activity.
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

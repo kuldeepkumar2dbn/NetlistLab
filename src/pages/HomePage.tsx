@@ -1,16 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bot, Cpu, Globe, Plus, Sparkles, Terminal } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
+import { CategoryIcon } from '../components/project/CategoryIcon';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { Badge, Button, Card } from '../components/ui';
 import { getCategories, getPublishedProjects } from '../features/projects/projectService';
-
-const categoryIcons: Record<string, React.ReactNode> = {
-  Cpu: <Cpu className="h-5 w-5" aria-hidden="true" />,
-  Globe: <Globe className="h-5 w-5" aria-hidden="true" />,
-  Sparkles: <Sparkles className="h-5 w-5" aria-hidden="true" />,
-  Bot: <Bot className="h-5 w-5" aria-hidden="true" />,
-  Terminal: <Terminal className="h-5 w-5" aria-hidden="true" />,
-};
 
 export function HomePage() {
   const categories = getCategories();
@@ -70,7 +63,7 @@ export function HomePage() {
             <Link key={cat.id} to={`/categories/${cat.slug}`} className="group block">
               <Card hoverable padding="sm" className="h-full">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                  {categoryIcons[cat.icon_name ?? 'Cpu'] ?? <Cpu className="h-5 w-5" />}
+                  <CategoryIcon iconName={cat.icon_name} className="h-5 w-5" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-slate-900 group-hover:text-blue-600">
                   {cat.name}

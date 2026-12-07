@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquare, Star, Trash2 } from 'lucide-react';
 import { Button, Card, Textarea } from '../ui';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth } from '../../features/auth/useAuth';
 import { supabase } from '../../lib/supabase';
 
 export interface CommentItem {
@@ -35,6 +35,51 @@ export function ProjectCommunitySection({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isOwnProject = user?.id === authorId;
+
+  useEffect(() => {
+    if (!isConfigured || !supabase) return;
+    let active = true;
+
+    supabase
+      .from('comments')
+      .select('id, author_id, body, created_at, profiles!inner(display_name, username)')
+      .eq('project_id', projectId)
+      .eq('is_hidden', false)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        const mapped: CommentItem[] = data.map((row) => {
+          const author = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+          return {
+            id: row.id as string,
+            author_id: row.author_id as string,
+            author_name: (author?.display_name as string) ?? 'Builder',
+            author_username: (author?.username as string) ?? 'user',
+            body: row.body as string,
+            created_at: row.created_at as string,
+          };
+        });
+        setComments(mapped);
+      });
+
+    if (user) {
+      supabase
+        .from('ratings')
+        .select('score')
+        .eq('project_id', projectId)
+        .eq('user_id', user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (active && data?.score) {
+            setUserRating(data.score as number);
+          }
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [projectId, isConfigured, user]);
 
   async function handleRate(score: number) {
     setFeedbackMsg(null);

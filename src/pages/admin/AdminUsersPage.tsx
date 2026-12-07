@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Ban, CheckCircle, Shield } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../../components/ui';
-import { useAuth } from '../../features/auth/AuthContext';
+import { useAuth } from '../../features/auth/useAuth';
 import { supabase } from '../../lib/supabase';
 import { UserRole } from '../../lib/types';
 
@@ -18,6 +18,7 @@ export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadUsers = useCallback(() => {
@@ -26,13 +27,18 @@ export function AdminUsersPage() {
       return;
     }
     setLoading(true);
+    setLoadError(null);
     supabase
       .from('profiles')
       .select('id, username, display_name, role, is_suspended, created_at')
       .order('created_at', { ascending: false })
       .limit(50)
-      .then(({ data }) => {
-        setUsers((data as AdminUserRow[]) ?? []);
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError('Unable to load users right now.');
+        } else {
+          setUsers((data as AdminUserRow[]) ?? []);
+        }
         setLoading(false);
       });
   }, []);
@@ -63,6 +69,12 @@ export function AdminUsersPage() {
           Manage platform roles and account suspension status. Self-modification is blocked on the server.
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <Skeleton className="h-48 w-full" />
