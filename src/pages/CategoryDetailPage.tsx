@@ -32,16 +32,16 @@ export function CategoryDetailPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <Link
         to="/categories"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground-secondary hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         All Categories
       </Link>
 
-      <div className="mt-4 border-b border-slate-200 pb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">{category.name}</h1>
+      <div className="mt-4 border-b border-border pb-6">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{category.name}</h1>
         {category.description && (
-          <p className="mt-2 max-w-3xl text-base text-slate-600">{category.description}</p>
+          <p className="mt-2 max-w-3xl text-base text-foreground-secondary">{category.description}</p>
         )}
       </div>
 

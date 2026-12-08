@@ -1,54 +1,91 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Eye, Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Circle,
+  Eye,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from 'lucide-react';
 import { z } from 'zod';
+import { AiAssistantPanel } from '../components/ai/AiAssistantPanel';
+import { BlockDetailView } from '../components/engine/BlockDetailView';
+import { BlockFormFields } from '../components/engine/BlockFormFields';
 import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
+import {
+  BUDGET_OPTIONS,
+  BudgetTier,
+  calculateProjectQualityScore,
+  CATEGORY_ENGINE_SCHEMAS,
+  FEEDBACK_FOCUS_OPTIONS,
+  FeedbackFocus,
+  getDefaultValueForBlock,
+} from '../config/project-engine';
+import { aiService } from '../features/ai/aiService';
 import { useAuth } from '../features/auth/useAuth';
-import { DynamicDetailRenderer } from '../features/engine/DynamicDetailRenderer';
-import { DynamicFormRenderer } from '../features/engine/DynamicFormRenderer';
 import {
-  fetchFieldsForProjectType,
-  fetchProjectTypes,
-} from '../features/engine/fieldConfigs';
-import {
-  buildDynamicZodSchema,
-  DynamicFieldValue,
-  DynamicValuesMap,
-  getDefaultValueForField,
+  universalMetadataSchema,
+  validateEngineBlocks,
 } from '../features/engine/schemaBuilder';
 import { getCategories } from '../features/projects/projectService';
 import { supabase } from '../lib/supabase';
-import { DifficultyLevel, ProjectType, ProjectTypeField } from '../lib/types';
-import { optionalSafeHttpUrlSchema } from '../lib/validation';
+import { DifficultyLevel } from '../lib/types';
+import { isValidHttpUrl, optionalSafeHttpUrlSchema } from '../lib/validation';
 
 const commonSchema = z.object({
   title: z.string().trim().min(3, 'Title must be at least 3 characters.').max(120),
   summary: z.string().trim().min(20, 'Summary must be at least 20 characters.').max(300),
   description: z.string().trim().min(20, 'Description must be at least 20 characters.'),
   categoryId: z.string().min(1, 'Please select a category.'),
-  difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
+  coverImageUrl: optionalSafeHttpUrlSchema,
   liveUrl: optionalSafeHttpUrlSchema,
   repoUrl: optionalSafeHttpUrlSchema,
 });
 
+const engineCategories = Object.values(CATEGORY_ENGINE_SCHEMAS);
+
 export function SubmitProjectPage() {
   const { user, isConfigured } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const categories = getCategories();
-  const [projectTypes, setProjectTypes] = useState<ProjectType[]>([]);
-  const [selectedType, setSelectedType] = useState<ProjectType | null>(null);
-  const [typeFields, setTypeFields] = useState<ProjectTypeField[]>([]);
+  const dbCategories = getCategories();
+  const [selectedSchemaSlug, setSelectedSchemaSlug] = useState<string>(
+    engineCategories[0]?.slug ?? 'ai-websites-apps',
+  );
+  const activeSchema = CATEGORY_ENGINE_SCHEMAS[selectedSchemaSlug] ?? engineCategories[0]!;
 
-  const [title, setTitle] = useState('');
-  const [summary, setSummary] = useState('');
-  const [description, setDescription] = useState('');
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? '');
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>('intermediate');
+  // Core project fields
+  const [title, setTitle] = useState(() => searchParams.get('title') ?? '');
+  const [summary, setSummary] = useState(() => searchParams.get('summary') ?? '');
+  const [description, setDescription] = useState(() => searchParams.get('description') ?? '');
+  const [categoryId, setCategoryId] = useState(
+    () => searchParams.get('categoryId') ?? dbCategories[0]?.id ?? '',
+  );
+  const [coverImageUrl, setCoverImageUrl] = useState('');
   const [liveUrl, setLiveUrl] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
 
-  const [dynamicValues, setDynamicValues] = useState<DynamicValuesMap>({});
+  // Universal metadata fields
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(() => {
+    const d = searchParams.get('difficulty');
+    return d === 'beginner' || d === 'intermediate' || d === 'advanced' ? d : 'intermediate';
+  });
+  const [estimatedBuildTime, setEstimatedBuildTime] = useState('');
+  const [estimatedBudget, setEstimatedBudget] = useState<BudgetTier>('Free');
+  const [isOpenSource, setIsOpenSource] = useState(true);
+  const [lookingForCollaborators, setLookingForCollaborators] = useState(false);
+  const [roleInput, setRoleInput] = useState('');
+  const [openRolesNeeded, setOpenRolesNeeded] = useState<string[]>([]);
+  const [feedbackFocus, setFeedbackFocus] = useState<FeedbackFocus>('General Feedback');
+  const [coBuilders, setCoBuilders] = useState<Array<{ name: string; role: string }>>([]);
+  const [remixedFrom, setRemixedFrom] = useState(() => searchParams.get('remixedFrom') ?? '');
+
+  // Dynamic category blocks & steps
+  const [blockValues, setBlockValues] = useState<Record<string, unknown>>({});
   const [steps, setSteps] = useState<Array<{ title: string; content: string }>>([
     { title: '', content: '' },
   ]);
@@ -59,38 +96,67 @@ export function SubmitProjectPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
 
+  // Initialize default block values whenever selected engine category changes
   useEffect(() => {
-    fetchProjectTypes().then((types) => {
-      setProjectTypes(types);
-      if (types[0]) {
-        setSelectedType(types[0]);
-      }
-    });
-  }, []);
+    const defaults: Record<string, unknown> = {};
+    for (const block of activeSchema.blocks) {
+      defaults[block.id] = getDefaultValueForBlock(block);
+    }
+    setBlockValues(defaults);
+    setErrors({});
+  }, [activeSchema]);
 
-  useEffect(() => {
-    if (!selectedType) return;
-    fetchFieldsForProjectType(selectedType).then((fields) => {
-      setTypeFields(fields);
-      const defaults: DynamicValuesMap = {};
-      for (const f of fields) {
-        defaults[f.field_key] = getDefaultValueForField(f);
-      }
-      setDynamicValues(defaults);
-      setErrors({});
-    });
-  }, [selectedType]);
-
-  const dynamicSchema = useMemo(() => buildDynamicZodSchema(typeFields), [typeFields]);
-
-  function handleDynamicChange(fieldKey: string, value: DynamicFieldValue) {
-    setDynamicValues((prev) => ({ ...prev, [fieldKey]: value }));
+  function handleBlockChange(blockId: string, value: unknown) {
+    setBlockValues((prev) => ({ ...prev, [blockId]: value }));
     setErrors((prev) => {
       const next = { ...prev };
-      delete next[fieldKey];
+      delete next[blockId];
       return next;
     });
   }
+
+  function addOpenRole() {
+    const trimmed = roleInput.trim();
+    if (!trimmed || openRolesNeeded.includes(trimmed)) return;
+    setOpenRolesNeeded((prev) => [...prev, trimmed]);
+    setRoleInput('');
+  }
+
+  // Live Quality Score calculation
+  const qualityScore = useMemo(() => {
+    const hasEmbedUrl = activeSchema.blocks.some((b) => {
+      if (b.type !== 'embed_viewer') return false;
+      const val = blockValues[b.id] as { url?: string } | undefined;
+      return Boolean(val?.url && isValidHttpUrl(val.url));
+    });
+
+    const hasSpecsOrBom = activeSchema.blocks.some((b) => {
+      if (b.type !== 'key_value_specs' && b.type !== 'structured_table') return false;
+      const val = blockValues[b.id];
+      if (!Array.isArray(val)) return false;
+      return val.some((row) =>
+        Object.values(row as Record<string, string>).some((v) => String(v).trim().length > 0),
+      );
+    });
+
+    const hasDocsOrAccordion =
+      description.trim().length >= 40 ||
+      activeSchema.blocks.some((b) => {
+        if (b.type !== 'markdown_field' && b.type !== 'accordion_list') return false;
+        const val = blockValues[b.id];
+        if (typeof val === 'string') return val.trim().length >= 20;
+        if (Array.isArray(val)) return val.length > 0;
+        return false;
+      });
+
+    return calculateProjectQualityScore({
+      hasCoverImage: Boolean(coverImageUrl.trim() && isValidHttpUrl(coverImageUrl)),
+      hasLiveDemoOrVideo: Boolean((liveUrl.trim() && isValidHttpUrl(liveUrl)) || hasEmbedUrl),
+      hasBomOrTechStack: hasSpecsOrBom,
+      hasDocsOrTroubleshooting: hasDocsOrAccordion,
+      hasSourceLink: Boolean(repoUrl.trim() && isValidHttpUrl(repoUrl)),
+    });
+  }, [activeSchema, blockValues, coverImageUrl, liveUrl, repoUrl, description]);
 
   async function handleSubmit(status: 'draft' | 'pending_review') {
     setSubmitError(null);
@@ -101,13 +167,25 @@ export function SubmitProjectPage() {
       summary,
       description,
       categoryId,
-      difficulty,
+      coverImageUrl,
       liveUrl,
       repoUrl,
     });
 
-    const dynamicParsed = dynamicSchema.safeParse(dynamicValues);
-    const nextErrors: Record<string, string> = {};
+    const metaParsed = universalMetadataSchema.safeParse({
+      difficulty,
+      estimatedBuildTime,
+      estimatedBudget,
+      isOpenSource,
+      lookingForCollaborators,
+      openRolesNeeded,
+      feedbackFocus,
+      coBuilders: coBuilders.filter((c) => c.name.trim() || c.role.trim()),
+      remixedFrom,
+    });
+
+    const blockErrors = validateEngineBlocks(activeSchema.blocks, blockValues);
+    const nextErrors: Record<string, string> = { ...blockErrors };
 
     if (!commonParsed.success) {
       for (const issue of commonParsed.error.issues) {
@@ -116,9 +194,9 @@ export function SubmitProjectPage() {
       }
     }
 
-    if (!dynamicParsed.success) {
-      for (const issue of dynamicParsed.error.issues) {
-        const key = String(issue.path[0] ?? 'dynamic');
+    if (!metaParsed.success) {
+      for (const issue of metaParsed.error.issues) {
+        const key = String(issue.path[0] ?? 'metadata');
         if (!nextErrors[key]) nextErrors[key] = issue.message;
       }
     }
@@ -131,7 +209,7 @@ export function SubmitProjectPage() {
 
     if (!isConfigured || !supabase) {
       setSubmitError(
-        'Validation passed! Connect your Supabase project in .env to persist submissions to the database.',
+        `Validation passed (Quality Score: ${qualityScore.total}%)! Connect your Supabase project in .env to persist submissions.`,
       );
       return;
     }
@@ -148,12 +226,16 @@ export function SubmitProjectPage() {
         summary: commonParsed.data!.summary,
         description: commonParsed.data!.description,
         categoryId: commonParsed.data!.categoryId,
-        projectTypeId: selectedType?.id,
-        difficulty: commonParsed.data!.difficulty,
+        projectTypeId: selectedSchemaSlug,
+        difficulty: metaParsed.data!.difficulty,
         liveUrl: commonParsed.data!.liveUrl,
         repoUrl: commonParsed.data!.repoUrl,
         status,
-        fieldValues: dynamicParsed.data,
+        fieldValues: {
+          ...blockValues,
+          universal_metadata: metaParsed.data,
+          cover_image_url: commonParsed.data!.coverImageUrl,
+        },
         steps: steps
           .filter((s) => s.title.trim() && s.content.trim())
           .map((s, idx) => ({
@@ -180,15 +262,15 @@ export function SubmitProjectPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
           <Badge variant="primary">Universal Project Engine</Badge>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
             Submit a Project
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Select your project type and the form will adapt automatically to its required specifications.
+          <p className="mt-1 text-sm text-foreground-secondary">
+            Choose a category schema to dynamically load its specifications, BOM tables, embeds, and documentation blocks.
           </p>
         </div>
         <Button
@@ -202,9 +284,9 @@ export function SubmitProjectPage() {
       </div>
 
       {!user && (
-        <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="mt-6 flex items-center justify-between gap-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
           <span>
-            You are previewing the Universal Project Form. Log in to save drafts or submit for review.
+            You are previewing the Universal Project Engine. Log in to save drafts or submit for review.
           </span>
           <Link to="/login">
             <Button variant="outline" size="sm">
@@ -215,223 +297,461 @@ export function SubmitProjectPage() {
       )}
 
       {submitError && (
-        <div className="mt-6 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="mt-6 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{submitError}</span>
         </div>
       )}
 
       {submitSuccess && (
-        <div className="mt-6 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+        <div className="mt-6 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700 dark:border-green-800 dark:bg-green-950/50 dark:text-green-300">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{submitSuccess}</span>
         </div>
       )}
 
-      {previewMode ? (
-        <div className="mt-8 space-y-6">
-          <Card padding="lg">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="primary">{selectedType?.name ?? 'Project'}</Badge>
-              <Badge variant="warning" className="capitalize">{difficulty}</Badge>
-            </div>
-            <h2 className="mt-3 text-2xl font-bold text-slate-900">
-              {title || 'Untitled Project'}
-            </h2>
-            <p className="mt-2 text-base text-slate-600">{summary || 'No summary provided yet.'}</p>
-            <p className="mt-4 whitespace-pre-line border-t border-slate-100 pt-4 text-sm text-slate-700">
-              {description || 'No description provided yet.'}
-            </p>
-          </Card>
-
-          <DynamicDetailRenderer fields={typeFields} values={dynamicValues} />
-        </div>
-      ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit('pending_review');
-          }}
-          className="mt-8 space-y-6"
-          noValidate
-        >
-          {/* Step 1: Project Type & Core Metadata */}
-          <Card padding="lg" className="space-y-5">
-            <h2 className="text-lg font-semibold text-slate-900">Core Information</h2>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Select
-                label="Project Type"
-                name="projectType"
-                required
-                value={selectedType?.id ?? ''}
-                onChange={(e) => {
-                  const found = projectTypes.find((t) => t.id === e.target.value) ?? null;
-                  setSelectedType(found);
-                }}
-                options={projectTypes.map((t) => ({ value: t.id, label: t.name }))}
-                helperText={selectedType?.description ?? undefined}
-              />
-
-              <Select
-                label="Category"
-                name="categoryId"
-                required
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                error={errors.categoryId}
-              />
-            </div>
-
-            <Input
-              label="Project Title"
-              name="title"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., ESP32 Solar Weather Station"
-              error={errors.title}
-            />
-
-            <Textarea
-              label="Short Summary"
-              name="summary"
-              required
-              rows={2}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="A concise 1–2 sentence overview shown on project cards (20–300 chars)."
-              error={errors.summary}
-            />
-
-            <Textarea
-              label="Detailed Description"
-              name="description"
-              required
-              rows={5}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what you built, why you built it, and how it works..."
-              error={errors.description}
-            />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Select
-                label="Difficulty Level"
-                name="difficulty"
-                required
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-                options={[
-                  { value: 'beginner', label: 'Beginner' },
-                  { value: 'intermediate', label: 'Intermediate' },
-                  { value: 'advanced', label: 'Advanced' },
-                ]}
-              />
-              <Input
-                label="Live URL (Optional)"
-                name="liveUrl"
-                type="url"
-                value={liveUrl}
-                onChange={(e) => setLiveUrl(e.target.value)}
-                placeholder="https://your-demo.com"
-                error={errors.liveUrl}
-              />
-              <Input
-                label="Source Repository (Optional)"
-                name="repoUrl"
-                type="url"
-                value={repoUrl}
-                onChange={(e) => setRepoUrl(e.target.value)}
-                placeholder="https://github.com/user/repo"
-                error={errors.repoUrl}
-              />
-            </div>
-          </Card>
-
-          {/* Step 2: Configurable Type-Specific Fields */}
-          <DynamicFormRenderer
-            fields={typeFields}
-            values={dynamicValues}
-            errors={errors}
-            onChange={handleDynamicChange}
-          />
-
-          {/* Step 3: Implementation Steps */}
-          <Card padding="lg" className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-slate-900">Build / Implementation Steps</h2>
-                <p className="text-xs text-slate-500">Optional step-by-step instructions for readers.</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Plus className="h-4 w-4" />}
-                onClick={() => setSteps((prev) => [...prev, { title: '', content: '' }])}
-              >
-                Add Step
-              </Button>
-            </div>
-
-            {steps.map((step, idx) => (
-              <div key={idx} className="space-y-3 rounded-lg border border-slate-200 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Step {idx + 1}
-                  </span>
-                  {steps.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <Trash2 className="h-4 w-4 text-slate-500" />
-                    </Button>
-                  )}
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        {/* Main Editor or Preview */}
+        <div className="lg:col-span-2">
+          {previewMode ? (
+            <div className="space-y-6">
+              <Card padding="lg" className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="primary">{activeSchema.name}</Badge>
+                  <Badge variant="warning" className="capitalize">{difficulty}</Badge>
+                  <Badge variant="neutral">{estimatedBudget}</Badge>
+                  {isOpenSource && <Badge variant="success">Open Source</Badge>}
+                  <Badge variant="neutral">{feedbackFocus}</Badge>
                 </div>
+                <h2 className="text-2xl font-bold text-foreground">
+                  {title || 'Untitled Project'}
+                </h2>
+                <p className="text-base text-foreground-secondary">
+                  {summary || 'No summary provided yet.'}
+                </p>
+                <p className="whitespace-pre-line border-t border-border pt-4 text-sm text-foreground-secondary">
+                  {description || 'No description provided yet.'}
+                </p>
+              </Card>
+
+              <BlockDetailView blocks={activeSchema.blocks} values={blockValues} />
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmit('pending_review');
+              }}
+              className="space-y-6"
+              noValidate
+            >
+              {/* Category Schema & Core Info */}
+              <Card padding="lg" className="space-y-5">
+                <h2 className="text-lg font-semibold text-foreground">Core Information</h2>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Select
+                    label="Engine Category Schema"
+                    name="engineSchema"
+                    required
+                    value={selectedSchemaSlug}
+                    onChange={(e) => setSelectedSchemaSlug(e.target.value)}
+                    options={engineCategories.map((c) => ({ value: c.slug, label: c.name }))}
+                    helperText={activeSchema.description}
+                  />
+                  <Select
+                    label="Discovery Category"
+                    name="categoryId"
+                    required
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    options={dbCategories.map((c) => ({ value: c.id, label: c.name }))}
+                    error={errors.categoryId}
+                  />
+                </div>
+
                 <Input
-                  placeholder="Step title"
-                  value={step.title}
-                  onChange={(e) => {
-                    const next = [...steps];
-                    next[idx] = { ...step, title: e.target.value };
-                    setSteps(next);
-                  }}
+                  label="Project Title"
+                  name="title"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., ESP32 Solar Weather Station"
+                  error={errors.title}
                 />
+
                 <Textarea
-                  rows={3}
-                  placeholder="Step instructions..."
-                  value={step.content}
-                  onChange={(e) => {
-                    const next = [...steps];
-                    next[idx] = { ...step, content: e.target.value };
-                    setSteps(next);
-                  }}
+                  label="Short Summary"
+                  name="summary"
+                  required
+                  rows={2}
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  placeholder="A concise 1–2 sentence overview shown on project cards (20–300 chars)."
+                  error={errors.summary}
+                />
+
+                <Textarea
+                  label="Detailed Description"
+                  name="description"
+                  required
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe what you built, why you built it, and how it works..."
+                  error={errors.description}
+                />
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <Input
+                    label="Cover Image URL"
+                    name="coverImageUrl"
+                    type="url"
+                    value={coverImageUrl}
+                    onChange={(e) => setCoverImageUrl(e.target.value)}
+                    placeholder="https://.../cover.png"
+                    error={errors.coverImageUrl}
+                  />
+                  <Input
+                    label="Live Demo URL"
+                    name="liveUrl"
+                    type="url"
+                    value={liveUrl}
+                    onChange={(e) => setLiveUrl(e.target.value)}
+                    placeholder="https://your-demo.com"
+                    error={errors.liveUrl}
+                  />
+                  <Input
+                    label="Source Repository URL"
+                    name="repoUrl"
+                    type="url"
+                    value={repoUrl}
+                    onChange={(e) => setRepoUrl(e.target.value)}
+                    placeholder="https://github.com/user/repo"
+                    error={errors.repoUrl}
+                  />
+                </div>
+              </Card>
+
+              {/* Universal Metadata */}
+              <Card padding="lg" className="space-y-5">
+                <h2 className="text-lg font-semibold text-foreground">Universal Metadata & Collaboration</h2>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <Select
+                    label="Difficulty"
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
+                    options={[
+                      { value: 'beginner', label: 'Beginner' },
+                      { value: 'intermediate', label: 'Intermediate' },
+                      { value: 'advanced', label: 'Advanced' },
+                    ]}
+                  />
+                  <Input
+                    label="Estimated Build Time"
+                    value={estimatedBuildTime}
+                    onChange={(e) => setEstimatedBuildTime(e.target.value)}
+                    placeholder="e.g., 12 hours / 2 weekends"
+                  />
+                  <Select
+                    label="Estimated Budget"
+                    value={estimatedBudget}
+                    onChange={(e) => setEstimatedBudget(e.target.value as BudgetTier)}
+                    options={BUDGET_OPTIONS.map((b) => ({ value: b, label: b }))}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Select
+                    label="Feedback Focus"
+                    value={feedbackFocus}
+                    onChange={(e) => setFeedbackFocus(e.target.value as FeedbackFocus)}
+                    options={FEEDBACK_FOCUS_OPTIONS.map((f) => ({ value: f, label: f }))}
+                  />
+                  <Input
+                    label="Remixed From (Optional)"
+                    value={remixedFrom}
+                    onChange={(e) => setRemixedFrom(e.target.value)}
+                    placeholder="Project slug or https://... URL"
+                    error={errors.remixedFrom}
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-6 pt-1">
+                  <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={isOpenSource}
+                      onChange={(e) => setIsOpenSource(e.target.checked)}
+                      className="h-4 w-4 rounded border-border text-btn-primary"
+                    />
+                    Open Source Project
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={lookingForCollaborators}
+                      onChange={(e) => setLookingForCollaborators(e.target.checked)}
+                      className="h-4 w-4 rounded border-border text-btn-primary"
+                    />
+                    Looking for Collaborators
+                  </label>
+                </div>
+
+                {lookingForCollaborators && (
+                  <div className="space-y-2 rounded-lg border border-border bg-surface-subtle p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      Open Roles Needed
+                    </p>
+                    <div className="flex gap-2">
+                      <Input
+                        value={roleInput}
+                        onChange={(e) => setRoleInput(e.target.value)}
+                        placeholder="e.g., React Dev, PCB Layout"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addOpenRole();
+                          }
+                        }}
+                      />
+                      <Button variant="outline" size="sm" onClick={addOpenRole}>
+                        Add Role
+                      </Button>
+                    </div>
+                    {openRolesNeeded.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {openRolesNeeded.map((role) => (
+                          <Badge key={role} variant="primary" className="gap-1">
+                            {role}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenRolesNeeded((prev) => prev.filter((r) => r !== role))
+                              }
+                              aria-label={`Remove ${role}`}
+                              className="ml-1 hover:text-red-500"
+                            >
+                              ×
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Co-Builders / Team Credits */}
+                <div className="space-y-2 border-t border-border pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-foreground-secondary">
+                      Co-Builders / Team Credits
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      leftIcon={<Plus className="h-3.5 w-3.5" />}
+                      onClick={() => setCoBuilders((prev) => [...prev, { name: '', role: '' }])}
+                    >
+                      Add Teammate
+                    </Button>
+                  </div>
+                  {coBuilders.map((cb, idx) => (
+                    <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                      <div className="sm:col-span-5">
+                        <Input
+                          placeholder="Name or @username"
+                          value={cb.name}
+                          onChange={(e) => {
+                            const next = [...coBuilders];
+                            next[idx] = { ...cb, name: e.target.value };
+                            setCoBuilders(next);
+                          }}
+                        />
+                      </div>
+                      <div className="sm:col-span-6">
+                        <Input
+                          placeholder="Role (e.g., Firmware, UI Design)"
+                          value={cb.role}
+                          onChange={(e) => {
+                            const next = [...coBuilders];
+                            next[idx] = { ...cb, role: e.target.value };
+                            setCoBuilders(next);
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center sm:col-span-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setCoBuilders((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                        >
+                          <Trash2 className="h-4 w-4 text-muted" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              {/* Dynamic Category Blocks */}
+              <BlockFormFields
+                blocks={activeSchema.blocks}
+                values={blockValues}
+                errors={errors}
+                onChange={handleBlockChange}
+              />
+
+              {/* Build Steps */}
+              <Card padding="lg" className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">
+                      Build / Implementation Steps
+                    </h2>
+                    <p className="text-xs text-muted">
+                      Optional step-by-step instructions for readers.
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Plus className="h-4 w-4" />}
+                    onClick={() => setSteps((prev) => [...prev, { title: '', content: '' }])}
+                  >
+                    Add Step
+                  </Button>
+                </div>
+
+                {steps.map((step, idx) => (
+                  <div key={idx} className="space-y-3 rounded-lg border border-border p-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                        Step {idx + 1}
+                      </span>
+                      {steps.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSteps((prev) => prev.filter((_, i) => i !== idx))}
+                        >
+                          <Trash2 className="h-4 w-4 text-muted" />
+                        </Button>
+                      )}
+                    </div>
+                    <Input
+                      placeholder="Step title"
+                      value={step.title}
+                      onChange={(e) => {
+                        const next = [...steps];
+                        next[idx] = { ...step, title: e.target.value };
+                        setSteps(next);
+                      }}
+                    />
+                    <Textarea
+                      rows={3}
+                      placeholder="Step instructions..."
+                      value={step.content}
+                      onChange={(e) => {
+                        const next = [...steps];
+                        next[idx] = { ...step, content: e.target.value };
+                        setSteps(next);
+                      }}
+                    />
+                  </div>
+                ))}
+              </Card>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <AiAssistantPanel
+                  title="AI Project Reviewer"
+                  description="Check for missing documentation sections or clarity improvements before submitting."
+                  actionLabel="Review Draft"
+                  onRun={() =>
+                    aiService.reviewProject({
+                      title,
+                      summary,
+                      description,
+                      fields: blockValues,
+                    })
+                  }
+                />
+                <AiAssistantPanel
+                  title="AI Documentation Assistant"
+                  description="Generate a structured README / technical explanation outline from your draft."
+                  actionLabel="Draft Docs"
+                  onRun={() => aiService.draftDocs({ title, summary, description })}
                 />
               </div>
-            ))}
-          </Card>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button
-              variant="outline"
-              isLoading={isSubmitting}
-              onClick={() => handleSubmit('draft')}
-            >
-              Save as Draft
-            </Button>
-            <Button
-              type="submit"
-              isLoading={isSubmitting}
-              leftIcon={<Send className="h-4 w-4" />}
-            >
-              Submit for Review
-            </Button>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <Button
+                  variant="outline"
+                  isLoading={isSubmitting}
+                  onClick={() => handleSubmit('draft')}
+                >
+                  Save as Draft
+                </Button>
+                <Button
+                  type="submit"
+                  isLoading={isSubmitting}
+                  leftIcon={<Send className="h-4 w-4" />}
+                >
+                  Submit for Review
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        {/* Sticky Live Quality Score Sidebar */}
+        <aside className="lg:col-span-1">
+          <div className="sticky top-24 space-y-4">
+            <Card padding="lg" className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold text-foreground">Project Quality Score</h2>
+                <span className="text-xl font-bold text-primary">{qualityScore.total}%</span>
+              </div>
+
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  className="h-full rounded-full bg-btn-primary transition-all duration-300"
+                  style={{ width: `${qualityScore.total}%` }}
+                />
+              </div>
+
+              <p className="text-xs text-muted">
+                Complete all 5 engineering documentation pillars for maximum visibility and recruiter trust.
+              </p>
+
+              <ul className="space-y-2.5 border-t border-border pt-3 text-sm">
+                {qualityScore.items.map((item) => (
+                  <li key={item.label} className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      {item.completed ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <Circle className="h-4 w-4 shrink-0 text-muted" />
+                      )}
+                      <span
+                        className={
+                          item.completed ? 'font-medium text-foreground' : 'text-foreground-secondary'
+                        }
+                      >
+                        {item.label}
+                      </span>
+                    </span>
+                    <span className="text-xs font-medium text-muted">+{item.points}%</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           </div>
-        </form>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }

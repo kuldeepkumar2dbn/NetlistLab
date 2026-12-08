@@ -111,4 +111,17 @@ export interface PublicProject {
   published_at: string;
   steps: ProjectStep[];
   type_fields: ProjectFieldSectionItem[];
+  engine_schema_slug?: string;
+  block_values?: Record<string, unknown>;
+  universal_metadata?: {
+    estimatedBuildTime?: string;
+    estimatedBudget?: string;
+    isOpenSource?: boolean;
+    lookingForCollaborators?: boolean;
+    openRolesNeeded?: string[];
+    feedbackFocus?: string;
+    coBuilders?: Array<{ name: string; role: string }>;
+    remixedFrom?: string;
+    replicationCount?: number;
+  };
 }

@@ -58,14 +58,14 @@ export function AdminOverviewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Admin Overview</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">Admin Overview</h1>
+        <p className="mt-1 text-sm text-foreground-secondary">
           Platform moderation metrics and recent administrative activity.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
           {loadError}
         </div>
       )}
@@ -80,41 +80,41 @@ export function AdminOverviewPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card padding="md">
-            <div className="flex items-center justify-between text-slate-500">
+            <div className="flex items-center justify-between text-muted">
               <span className="text-xs font-medium uppercase">Total Users</span>
-              <Users className="h-4 w-4 text-blue-600" />
+              <Users className="h-4 w-4 text-primary" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">{metrics?.totalUsers ?? 0}</p>
+            <p className="mt-2 text-2xl font-bold text-foreground">{metrics?.totalUsers ?? 0}</p>
           </Card>
 
           <Card padding="md">
-            <div className="flex items-center justify-between text-slate-500">
+            <div className="flex items-center justify-between text-muted">
               <span className="text-xs font-medium uppercase">Published Projects</span>
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
+            <p className="mt-2 text-2xl font-bold text-foreground">
               {metrics?.publishedProjects ?? 0}
             </p>
           </Card>
 
           <Link to="/admin/projects" className="block">
             <Card hoverable padding="md">
-              <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center justify-between text-muted">
                 <span className="text-xs font-medium uppercase">Pending Review</span>
-                <Clock className="h-4 w-4 text-amber-600" />
+                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
+              <p className="mt-2 text-2xl font-bold text-foreground">
                 {metrics?.pendingSubmissions ?? 0}
               </p>
             </Card>
           </Link>
 
           <Card padding="md">
-            <div className="flex items-center justify-between text-slate-500">
+            <div className="flex items-center justify-between text-muted">
               <span className="text-xs font-medium uppercase">Rejected</span>
-              <XCircle className="h-4 w-4 text-red-600" />
+              <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-slate-900">
+            <p className="mt-2 text-2xl font-bold text-foreground">
               {metrics?.rejectedSubmissions ?? 0}
             </p>
           </Card>
@@ -123,21 +123,21 @@ export function AdminOverviewPage() {
 
       <Card padding="lg">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">Recent Administrative Activity</h2>
-          <FolderKanban className="h-4 w-4 text-slate-400" />
+          <h2 className="text-lg font-semibold text-foreground">Recent Administrative Activity</h2>
+          <FolderKanban className="h-4 w-4 text-muted" />
         </div>
 
         {recentLogs.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No administrative audit entries recorded yet.</p>
+          <p className="mt-4 text-sm text-muted">No administrative audit entries recorded yet.</p>
         ) : (
-          <div className="mt-4 divide-y divide-slate-100">
+          <div className="mt-4 divide-y divide-border">
             {recentLogs.map((log) => (
               <div key={log.id} className="flex items-center justify-between py-2.5 text-sm">
                 <div className="flex items-center gap-2">
                   <Badge variant="neutral">{log.action}</Badge>
-                  {log.target_type && <span className="text-slate-600">{log.target_type}</span>}
+                  {log.target_type && <span className="text-foreground-secondary">{log.target_type}</span>}
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-muted">
                   {new Date(log.created_at).toLocaleString()}
                 </span>
               </div>

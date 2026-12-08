@@ -4,9 +4,9 @@ import { Footer } from './Footer';
 
 export function AppLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Navbar />
-      <main className="flex-1">
+      <main className="relative z-0 flex-1">
         <Outlet />
       </main>
       <Footer />

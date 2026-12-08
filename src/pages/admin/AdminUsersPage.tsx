@@ -64,14 +64,14 @@ export function AdminUsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">User Management</h1>
+        <p className="mt-1 text-sm text-foreground-secondary">
           Manage platform roles and account suspension status. Self-modification is blocked on the server.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
           {loadError}
         </div>
       )}
@@ -82,8 +82,8 @@ export function AdminUsersPage() {
         <EmptyState title="No users found" description="No user profiles are available." />
       ) : (
         <Card padding="none" className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <table className="min-w-full divide-y divide-border text-sm">
+            <thead className="bg-surface-subtle text-left text-xs font-semibold uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Role</th>
@@ -91,14 +91,14 @@ export function AdminUsersPage() {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 bg-white">
+            <tbody className="divide-y divide-border bg-card">
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
                   <tr key={u.id}>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{u.display_name}</p>
-                      <p className="text-xs text-slate-500">@{u.username}</p>
+                      <p className="font-medium text-foreground">{u.display_name}</p>
+                      <p className="text-xs text-muted">@{u.username}</p>
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={u.role === 'admin' ? 'primary' : 'neutral'}>{u.role}</Badge>
@@ -110,7 +110,7 @@ export function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       {isSelf ? (
-                        <span className="text-xs text-slate-400">Current Admin</span>
+                        <span className="text-xs text-muted">Current Admin</span>
                       ) : (
                         <div className="inline-flex gap-2">
                           <Button

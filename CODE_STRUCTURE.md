@@ -18,9 +18,12 @@ project showcase/
 │   ├── data/
 │   │   └── sampleCatalog.ts      # Seed/fallback catalog used when Supabase .env is not configured
 │   ├── features/
+│   │   ├── ai/                   # Reusable client AI wrapper (calls server-side ai-assist Edge Fn)
 │   │   ├── auth/                 # AuthContext (provider) & useAuth (hook)
 │   │   ├── engine/               # Universal Project Engine (fieldConfigs, schemaBuilder, renderers)
-│   │   └── projects/             # projectService.ts (search, filter, sort, related recommendations)
+│   │   ├── portfolio/            # Portfolio builder, skills, education, experience, bookmarks, follows
+│   │   ├── projects/             # projectService.ts (search, filter, sort, related & skill recommendations)
+│   │   └── theme/                # ThemeContext & useTheme (Light, Dark, System)
 │   ├── lib/
 │   │   ├── supabase.ts           # Browser Supabase client (uses anon key only)
 │   │   ├── types.ts              # Shared TypeScript interfaces

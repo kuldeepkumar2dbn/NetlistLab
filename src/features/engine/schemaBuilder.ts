@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { EngineBlockConfig } from '../../config/project-engine.ts';
 import type { ProjectTypeField } from '../../lib/types.ts';
 import { isValidHttpUrl } from '../../lib/validation.ts';
 
@@ -97,4 +98,107 @@ export function buildDynamicZodSchema(fields: ProjectTypeField[]) {
   }
 
   return z.object(shape);
+}
+
+export const universalMetadataSchema = z.object({
+  difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
+  estimatedBuildTime: z.string().trim().max(60).optional(),
+  estimatedBudget: z.enum(['Free', 'Under ₹1,000', '₹1,000–₹5,000', '₹5,000+']),
+  isOpenSource: z.boolean(),
+  lookingForCollaborators: z.boolean(),
+  openRolesNeeded: z.array(z.string().trim().min(1)).max(15),
+  feedbackFocus: z.enum([
+    'General Feedback',
+    'Architecture Review',
+    'Circuit/Wiring Check',
+    'UI/UX Critique',
+  ]),
+  coBuilders: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, 'Teammate name is required'),
+        role: z.string().trim().min(1, 'Teammate role is required'),
+      }),
+    )
+    .max(20),
+  remixedFrom: z
+    .string()
+    .trim()
+    .optional()
+    .refine((val) => !val || isValidHttpUrl(val) || /^[a-z0-9-]+$/.test(val), {
+      message: 'Enter a valid http/https URL or project slug.',
+    }),
+});
+
+export function validateEngineBlocks(
+  blocks: EngineBlockConfig[],
+  values: Record<string, unknown>,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  for (const block of blocks) {
+    const val = values[block.id];
+
+    if (block.type === 'markdown_field') {
+      const str = typeof val === 'string' ? val.trim() : '';
+      if (block.required && str.length < 10) {
+        errors[block.id] = `${block.label} requires at least 10 characters.`;
+      }
+      continue;
+    }
+
+    if (block.type === 'key_value_specs') {
+      const rows = Array.isArray(val)
+        ? (val as Array<{ key: string; value: string }>).filter(
+            (r) => r.key.trim() && r.value.trim(),
+          )
+        : [];
+      if (block.required && rows.length === 0) {
+        errors[block.id] = `${block.label} requires at least one completed specification.`;
+      }
+      continue;
+    }
+
+    if (block.type === 'structured_table') {
+      const rows = Array.isArray(val) ? (val as Array<Record<string, string>>) : [];
+      if (block.required && rows.length === 0) {
+        errors[block.id] = `${block.label} requires at least one row.`;
+        continue;
+      }
+      const urlCols = (block.columns ?? []).filter((c) => c.type === 'url');
+      for (const row of rows) {
+        for (const col of urlCols) {
+          const cell = (row[col.key] ?? '').trim();
+          if (cell && !isValidHttpUrl(cell)) {
+            errors[block.id] = `${col.label} must be a valid http:// or https:// URL.`;
+          }
+        }
+      }
+      continue;
+    }
+
+    if (block.type === 'embed_viewer') {
+      const obj = val && typeof val === 'object' ? (val as { url?: string }) : {};
+      const url = (obj.url ?? '').trim();
+      if (block.required && !url) {
+        errors[block.id] = `${block.label} requires a valid URL.`;
+      } else if (url && !isValidHttpUrl(url)) {
+        errors[block.id] = `${block.label} must be a valid http:// or https:// URL.`;
+      }
+      continue;
+    }
+
+    if (block.type === 'file_vault') {
+      const files = Array.isArray(val)
+        ? (val as Array<{ name: string; url: string }>)
+        : [];
+      for (const f of files) {
+        if (f.url.trim() && !isValidHttpUrl(f.url)) {
+          errors[block.id] = `File download URL for "${f.name || 'entry'}" must start with http:// or https://.`;
+        }
+      }
+    }
+  }
+
+  return errors;
 }

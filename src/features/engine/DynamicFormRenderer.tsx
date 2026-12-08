@@ -32,7 +32,7 @@ export function DynamicFormRenderer({
 
         return (
           <Card key={sectionKey} padding="lg" className="space-y-5">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-lg font-semibold text-foreground">
               {ENGINE_SECTION_TITLES[sectionKey] ?? sectionKey}
             </h2>
 
@@ -48,17 +48,17 @@ export function DynamicFormRenderer({
                       type="checkbox"
                       checked={Boolean(val)}
                       onChange={(e) => onChange(field.field_key, e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                      className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
                     />
                     <div>
                       <label
                         htmlFor={field.field_key}
-                        className="text-sm font-medium text-slate-800"
+                        className="text-sm font-medium text-foreground"
                       >
                         {field.label}
                       </label>
                       {field.help_text && (
-                        <p className="text-xs text-slate-500">{field.help_text}</p>
+                        <p className="text-xs text-muted">{field.help_text}</p>
                       )}
                     </div>
                   </div>
@@ -90,11 +90,11 @@ export function DynamicFormRenderer({
                 const items = Array.isArray(val) ? (val as string[]) : [];
                 return (
                   <div key={field.id} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-foreground-secondary">
                       {field.label}
-                      {field.is_required && <span className="ml-1 text-red-600">*</span>}
+                      {field.is_required && <span className="ml-1 text-red-600 dark:text-red-400">*</span>}
                     </label>
-                    {field.help_text && <p className="text-xs text-slate-500">{field.help_text}</p>}
+                    {field.help_text && <p className="text-xs text-muted">{field.help_text}</p>}
 
                     <div className="space-y-2">
                       {items.map((item, idx) => (
@@ -117,7 +117,7 @@ export function DynamicFormRenderer({
                               onChange(field.field_key, next);
                             }}
                           >
-                            <Trash2 className="h-4 w-4 text-slate-500" />
+                            <Trash2 className="h-4 w-4 text-muted" />
                           </Button>
                         </div>
                       ))}
@@ -146,11 +146,11 @@ export function DynamicFormRenderer({
                   : [];
                 return (
                   <div key={field.id} className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-foreground-secondary">
                       {field.label}
-                      {field.is_required && <span className="ml-1 text-red-600">*</span>}
+                      {field.is_required && <span className="ml-1 text-red-600 dark:text-red-400">*</span>}
                     </label>
-                    {field.help_text && <p className="text-xs text-slate-500">{field.help_text}</p>}
+                    {field.help_text && <p className="text-xs text-muted">{field.help_text}</p>}
 
                     <div className="space-y-2">
                       {rows.map((row, idx) => (
@@ -187,7 +187,7 @@ export function DynamicFormRenderer({
                                 onChange(field.field_key, next);
                               }}
                             >
-                              <Trash2 className="h-4 w-4 text-slate-500" />
+                              <Trash2 className="h-4 w-4 text-muted" />
                             </Button>
                           </div>
                         </div>

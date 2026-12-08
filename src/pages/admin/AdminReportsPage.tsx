@@ -58,14 +58,14 @@ export function AdminReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports & Content Moderation</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-bold text-foreground">Reports & Content Moderation</h1>
+        <p className="mt-1 text-sm text-foreground-secondary">
           Review community-submitted content reports. Every resolution is recorded in audit logs.
         </p>
       </div>
 
       {loadError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
           {loadError}
         </div>
       )}
@@ -85,11 +85,11 @@ export function AdminReportsPage() {
                 <div className="flex items-center gap-2">
                   <Badge variant={r.status === 'open' ? 'danger' : 'neutral'}>{r.status}</Badge>
                   <Badge variant="warning">{r.reason}</Badge>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted">
                     {r.target_type} • {new Date(r.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                {r.details && <p className="text-sm text-slate-700">{r.details}</p>}
+                {r.details && <p className="text-sm text-foreground-secondary">{r.details}</p>}
               </div>
 
               {r.status === 'open' && (

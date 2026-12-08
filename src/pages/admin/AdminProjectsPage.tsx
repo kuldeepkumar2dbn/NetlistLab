@@ -68,8 +68,8 @@ export function AdminProjectsPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Project Moderation</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-foreground">Project Moderation</h1>
+          <p className="mt-1 text-sm text-foreground-secondary">
             Review submitted projects and provide feedback to contributors.
           </p>
         </div>
@@ -90,7 +90,7 @@ export function AdminProjectsPage() {
       </div>
 
       {loadError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
           {loadError}
         </div>
       )}
@@ -109,12 +109,12 @@ export function AdminProjectsPage() {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Badge variant="warning">{p.status.replace('_', ' ')}</Badge>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-muted">
                     {new Date(p.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                <h2 className="text-lg font-semibold text-slate-900">{p.title}</h2>
-                <p className="line-clamp-2 text-sm text-slate-600">{p.summary}</p>
+                <h2 className="text-lg font-semibold text-foreground">{p.title}</h2>
+                <p className="line-clamp-2 text-sm text-foreground-secondary">{p.summary}</p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">

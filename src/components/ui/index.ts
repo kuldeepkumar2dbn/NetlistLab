@@ -7,3 +7,5 @@ export { Badge, type BadgeVariant } from './Badge';
 export { Modal } from './Modal';
 export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
+export { ThemeSwitcher } from './ThemeSwitcher';
+export { Logo } from './Logo';

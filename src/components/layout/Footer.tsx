@@ -1,38 +1,50 @@
 import { Link } from 'react-router-dom';
-import { Layers } from 'lucide-react';
+import { Logo } from '../ui';
 
 export function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className="border-t border-border bg-card">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div className="space-y-2">
-            <Link to="/" className="flex items-center gap-2 text-slate-900">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-600 text-white">
-                <Layers className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="text-sm font-bold tracking-tight">Project Showcase</span>
+            <Link to="/" aria-label="Project Showcase Home">
+              <Logo />
             </Link>
-            <p className="text-sm text-slate-500">Every Build Deserves a Showcase.</p>
+            <p className="text-sm text-muted">Every Build Deserves a Showcase.</p>
           </div>
 
-          <div className="flex flex-wrap gap-6 text-sm text-slate-600">
-            <Link to="/projects" className="hover:text-slate-900">
+          <div className="flex flex-wrap gap-6 text-sm text-foreground-secondary">
+            <Link to="/projects" className="hover:text-foreground">
               Explore Projects
             </Link>
-            <Link to="/categories" className="hover:text-slate-900">
+            <Link to="/roadmaps" className="hover:text-foreground">
+              Roadmaps
+            </Link>
+            <Link to="/ideas" className="hover:text-foreground">
+              Project Ideas
+            </Link>
+            <Link to="/teams" className="hover:text-foreground">
+              Teams
+            </Link>
+            <Link to="/mentors" className="hover:text-foreground">
+              Mentors
+            </Link>
+            <Link to="/opportunities" className="hover:text-foreground">
+              Opportunities
+            </Link>
+            <Link to="/categories" className="hover:text-foreground">
               Categories
             </Link>
-            <Link to="/submit-project" className="hover:text-slate-900">
+            <Link to="/submit-project" className="hover:text-foreground">
               Submit Project
             </Link>
-            <Link to="/dashboard" className="hover:text-slate-900">
+            <Link to="/dashboard" className="hover:text-foreground">
               Dashboard
             </Link>
           </div>
         </div>
 
-        <div className="mt-8 border-t border-slate-200 pt-6 text-xs text-slate-500">
+        <div className="mt-8 border-t border-border pt-6 text-xs text-muted">
           &copy; {new Date().getFullYear()} Universal Project Showcase Platform. Built with security-first architecture.
         </div>
       </div>

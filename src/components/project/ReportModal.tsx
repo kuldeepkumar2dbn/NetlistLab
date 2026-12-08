@@ -66,7 +66,7 @@ export function ReportModal({ isOpen, onClose, targetType, targetId }: ReportMod
     >
       <div className="space-y-4">
         {statusMsg && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
             {statusMsg}
           </p>
         )}

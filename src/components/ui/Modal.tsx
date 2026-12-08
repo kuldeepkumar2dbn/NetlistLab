@@ -32,26 +32,26 @@ export function Modal({ isOpen, onClose, title, description, children, footer }:
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+      <div className="w-full max-w-lg rounded-xl border border-border bg-card shadow-xl">
+        <div className="flex items-start justify-between border-b border-border px-6 py-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-slate-900">
+            <h2 id="modal-title" className="text-lg font-semibold text-foreground">
               {title}
             </h2>
-            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+            {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-subtle hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="px-6 py-4">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3 rounded-b-xl">
+          <div className="flex items-center justify-end gap-3 rounded-b-xl border-t border-border bg-surface-subtle px-6 py-3">
             {footer}
           </div>
         )}

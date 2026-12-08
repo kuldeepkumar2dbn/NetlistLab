@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Layers, LogOut, Menu, Plus, Shield, User, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Plus, Search, Shield, User, X } from 'lucide-react';
 import { useAuth } from '../../features/auth/useAuth';
-import { Button } from '../ui';
+import { CommandPaletteSearch } from '../search/CommandPaletteSearch';
+import { Button, Logo, ThemeSwitcher } from '../ui';
 
 const navLinks = [
   { to: '/', label: 'Home', end: true },
@@ -13,10 +14,41 @@ const navLinks = [
   { to: '/categories', label: 'Community', end: true },
 ];
 
+const categorySubLinks = [
+  { to: '/categories/engineering', label: 'Engineering' },
+  { to: '/categories/websites-apps', label: 'Websites & Apps' },
+  { to: '/categories/ai-projects', label: 'AI Projects' },
+];
+
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const catMenuRef = useRef<HTMLDivElement>(null);
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    function handleGlobalSearchShortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener('keydown', handleGlobalSearchShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalSearchShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target as Node)) {
+        setCatMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [catMenuOpen]);
 
   async function handleSignOut() {
     await signOut();
@@ -24,62 +56,113 @@ export function Navbar() {
     navigate('/');
   }
 
+  const navItemClass = ({ isActive }: { isActive: boolean }) =>
+    `whitespace-nowrap flex-shrink-0 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+      isActive
+        ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+        : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
+    }`;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-8">
-          <Link to="/" className="flex items-center gap-2.5 text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-base font-bold tracking-tight">Project Showcase</span>
-          </Link>
+    <>
+      <header className="sticky top-0 z-50 isolate w-full border-b border-border bg-card/90 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Left: Logo */}
+        <Link to="/" className="flex flex-shrink-0 items-center" aria-label="Project Showcase Home">
+          <Logo />
+        </Link>
 
-          <nav aria-label="Main navigation" className="hidden lg:flex lg:items-center lg:gap-1">
-            {navLinks.map((item) => (
-              <NavLink
-                key={item.to + item.label}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+        {/* Center: Primary Navigation */}
+        <nav aria-label="Main navigation" className="hidden flex-shrink-0 items-center gap-4 text-sm font-medium xl:flex">
+          {navLinks.map((item) => (
+            <NavLink key={item.to + item.label} to={item.to} end={item.end} className={navItemClass}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
 
-        <div className="hidden lg:flex lg:items-center lg:gap-3">
-          <Link to="/submit-project">
-            <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />}>
+        <nav aria-label="Tablet navigation" className="hidden flex-shrink-0 items-center gap-3 text-sm font-medium lg:flex xl:hidden">
+          <NavLink to="/" end className={navItemClass}>
+            Home
+          </NavLink>
+          <NavLink to="/projects" end className={navItemClass}>
+            Explore Projects
+          </NavLink>
+          <div ref={catMenuRef} className="relative flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setCatMenuOpen((prev) => !prev)}
+              aria-expanded={catMenuOpen}
+              className="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium text-foreground-secondary transition-colors hover:bg-surface-subtle hover:text-foreground"
+            >
+              <span>Categories</span>
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            {catMenuOpen && (
+              <div className="absolute left-0 z-50 mt-2 w-48 rounded-lg border border-border bg-card p-1 shadow-lg">
+                {categorySubLinks.map((sub) => (
+                  <NavLink
+                    key={sub.to}
+                    to={sub.to}
+                    onClick={() => setCatMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `block rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+                          : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
+                      }`
+                    }
+                  >
+                    {sub.label}
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
+          <NavLink to="/categories" end className={navItemClass}>
+            Community
+          </NavLink>
+        </nav>
+
+        {/* Right: Actions */}
+        <div className="hidden flex-shrink-0 items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search projects, stacks, and creators"
+            className="inline-flex h-9 flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface-subtle/70 px-2.5 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <Search className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted dark:border-zinc-700">
+              Ctrl K
+            </kbd>
+          </button>
+          <ThemeSwitcher />
+          <Link to="/submit-project" className="hidden flex-shrink-0 sm:inline-flex">
+            <Button variant="outline" size="sm" className="whitespace-nowrap" leftIcon={<Plus className="h-4 w-4" />}>
               Submit Project
             </Button>
           </Link>
-          <div className="h-5 w-px bg-slate-200" aria-hidden="true" />
 
           {user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-shrink-0 items-center gap-2">
               {profile?.role === 'admin' && (
-                <Link to="/admin">
-                  <Button variant="ghost" size="sm" leftIcon={<Shield className="h-4 w-4 text-blue-600" />}>
+                <Link to="/admin" className="flex-shrink-0">
+                  <Button variant="ghost" size="sm" className="whitespace-nowrap" leftIcon={<Shield className="h-4 w-4 text-primary" />}>
                     Admin
                   </Button>
                 </Link>
               )}
-              <Link to="/dashboard">
-                <Button variant="ghost" size="sm" leftIcon={<User className="h-4 w-4" />}>
+              <Link to="/dashboard" className="flex-shrink-0">
+                <Button variant="ghost" size="sm" className="whitespace-nowrap" leftIcon={<User className="h-4 w-4" />}>
                   {profile?.display_name ?? 'Dashboard'}
                 </Button>
               </Link>
               <Button
                 variant="ghost"
                 size="sm"
+                className="whitespace-nowrap"
                 onClick={handleSignOut}
                 leftIcon={<LogOut className="h-4 w-4" />}
               >
@@ -87,34 +170,46 @@ export function Navbar() {
               </Button>
             </div>
           ) : (
-            <>
-              <Link to="/login">
-                <Button variant="ghost" size="sm">
+            <div className="flex flex-shrink-0 items-center gap-2">
+              <Link to="/login" className="flex-shrink-0">
+                <Button variant="ghost" size="sm" className="whitespace-nowrap">
                   Log in
                 </Button>
               </Link>
-              <Link to="/register">
-                <Button variant="primary" size="sm">
+              <Link to="/register" className="flex-shrink-0">
+                <Button variant="primary" size="sm" className="whitespace-nowrap">
                   Sign up
                 </Button>
               </Link>
-            </>
+            </div>
           )}
         </div>
 
-        <button
-          type="button"
-          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-          aria-expanded={mobileOpen}
-          aria-label="Toggle navigation menu"
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Controls (< 1024px) */}
+        <div className="flex flex-shrink-0 items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Open search"
+            className="inline-flex items-center justify-center rounded-lg p-2 text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+          <ThemeSwitcher />
+          <button
+            type="button"
+            className="inline-flex items-center justify-center rounded-lg p-2 text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+            aria-expanded={mobileOpen}
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-border bg-card px-4 py-4 dark:bg-zinc-950 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
             {navLinks.map((item) => (
               <NavLink
@@ -124,7 +219,9 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-sm font-medium ${
-                    isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100'
+                    isActive
+                      ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+                      : 'text-foreground-secondary hover:bg-surface-subtle'
                   }`
                 }
               >
@@ -132,7 +229,7 @@ export function Navbar() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4">
+          <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
             <Link to="/submit-project" onClick={() => setMobileOpen(false)}>
               <Button variant="outline" className="w-full" leftIcon={<Plus className="h-4 w-4" />}>
                 Submit Project
@@ -173,6 +270,8 @@ export function Navbar() {
           </div>
         </div>
       )}
-    </header>
+      </header>
+      <CommandPaletteSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
   );
 }

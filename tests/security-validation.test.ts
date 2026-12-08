@@ -1,7 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isValidHttpUrl, safeHttpUrlSchema } from '../src/lib/validation.ts';
-import { buildDynamicZodSchema } from '../src/features/engine/schemaBuilder.ts';
+import {
+  buildDynamicZodSchema,
+  universalMetadataSchema,
+  validateEngineBlocks,
+} from '../src/features/engine/schemaBuilder.ts';
+import {
+  calculateProjectQualityScore,
+  CATEGORY_ENGINE_SCHEMAS,
+} from '../src/config/project-engine.ts';
 import type { ProjectTypeField } from '../src/lib/types.ts';
 
 describe('URL Safety Validation (SEC-07)', () => {
@@ -81,5 +89,42 @@ describe('Universal Project Engine Dynamic Schema Validation', () => {
       demo_video_url: 'https://youtube.com/watch?v=dQw4w9WgXcQ',
     });
     assert.equal(res.success, true);
+  });
+});
+
+describe('Centralized 6-Block Project Engine & Quality Score', () => {
+  it('rejects unsafe javascript: URLs inside embed_viewer and BOM links', () => {
+    const mcuSchema = CATEGORY_ENGINE_SCHEMAS['arduino-rpi-mcu']!;
+    const errors = validateEngineBlocks(mcuSchema.blocks, {
+      hardware_specs: [{ key: 'Board / Controller', value: 'ESP32-S3' }],
+      bom_table: [{ name: 'ESP32', qty: '1', specs: 'S3', price: '450', link: 'javascript:alert(1)' }],
+      simulator_embed: { mode: 'simulator', url: 'javascript:alert(2)' },
+    });
+    assert.ok(errors.bom_table);
+    assert.ok(errors.simulator_embed);
+  });
+
+  it('validates universal metadata and computes quality score accurately', () => {
+    const meta = universalMetadataSchema.safeParse({
+      difficulty: 'intermediate',
+      estimatedBuildTime: '10 hours',
+      estimatedBudget: 'Under ₹1,000',
+      isOpenSource: true,
+      lookingForCollaborators: true,
+      openRolesNeeded: ['PCB Layout'],
+      feedbackFocus: 'Circuit/Wiring Check',
+      coBuilders: [{ name: 'Maya', role: 'Firmware' }],
+      remixedFrom: 'esp32-solar-weather-station',
+    });
+    assert.equal(meta.success, true);
+
+    const score = calculateProjectQualityScore({
+      hasCoverImage: true,
+      hasLiveDemoOrVideo: true,
+      hasBomOrTechStack: true,
+      hasDocsOrTroubleshooting: false,
+      hasSourceLink: true,
+    });
+    assert.equal(score.total, 80);
   });
 });

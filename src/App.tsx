@@ -3,19 +3,52 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { Skeleton } from './components/ui';
 import { AuthProvider } from './features/auth/AuthContext';
+import { ThemeProvider } from './features/theme/ThemeContext';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CategoryDetailPage } from './pages/CategoryDetailPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ExploreProjectsPage } from './pages/ExploreProjectsPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { RegisterPage } from './pages/RegisterPage';
 
+const EditProjectPage = lazy(() =>
+  import('./pages/EditProjectPage').then((m) => ({ default: m.EditProjectPage })),
+);
+const PortfolioEditorPage = lazy(() =>
+  import('./pages/PortfolioEditorPage').then((m) => ({ default: m.PortfolioEditorPage })),
+);
 const SubmitProjectPage = lazy(() =>
   import('./pages/SubmitProjectPage').then((m) => ({ default: m.SubmitProjectPage })),
+);
+const RoadmapsPage = lazy(() =>
+  import('./pages/RoadmapsPage').then((m) => ({ default: m.RoadmapsPage })),
+);
+const RoadmapDetailPage = lazy(() =>
+  import('./pages/RoadmapDetailPage').then((m) => ({ default: m.RoadmapDetailPage })),
+);
+const IdeasPage = lazy(() =>
+  import('./pages/IdeasPage').then((m) => ({ default: m.IdeasPage })),
+);
+const TeamsPage = lazy(() =>
+  import('./pages/TeamsPage').then((m) => ({ default: m.TeamsPage })),
+);
+const MentorsPage = lazy(() =>
+  import('./pages/MentorsPage').then((m) => ({ default: m.MentorsPage })),
+);
+const ResumeBuilderPage = lazy(() =>
+  import('./pages/ResumeBuilderPage').then((m) => ({ default: m.ResumeBuilderPage })),
+);
+const OpportunitiesPage = lazy(() =>
+  import('./pages/OpportunitiesPage').then((m) => ({ default: m.OpportunitiesPage })),
+);
+const RecruiterDashboardPage = lazy(() =>
+  import('./pages/RecruiterDashboardPage').then((m) => ({ default: m.RecruiterDashboardPage })),
+);
+const VerifyCertificatePage = lazy(() =>
+  import('./pages/VerifyCertificatePage').then((m) => ({ default: m.VerifyCertificatePage })),
 );
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
@@ -47,29 +80,33 @@ function RouteFallback() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route element={<AppLayout />}>
               <Route path="/" element={<HomePage />} />
+              <Route path="/explore" element={<ExploreProjectsPage />} />
               <Route path="/projects" element={<ExploreProjectsPage />} />
               <Route path="/projects/:slug" element={<ProjectDetailPage />} />
-              <Route
-                path="/projects/:slug/edit"
-                element={
-                  <PlaceholderPage
-                    title="Edit Project"
-                    description="Owner-only dynamic project editor is planned as a dedicated follow-up."
-                    phase="Pending"
-                  />
-                }
-              />
+              <Route path="/projects/:slug/edit" element={<EditProjectPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/categories/:slug" element={<CategoryDetailPage />} />
+              <Route path="/submit" element={<SubmitProjectPage />} />
               <Route path="/submit-project" element={<SubmitProjectPage />} />
               <Route path="/profile/:username" element={<ProfilePage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/dashboard/portfolio" element={<PortfolioEditorPage />} />
+              <Route path="/dashboard/resume" element={<ResumeBuilderPage />} />
+              <Route path="/roadmaps" element={<RoadmapsPage />} />
+              <Route path="/roadmaps/:slug" element={<RoadmapDetailPage />} />
+              <Route path="/ideas" element={<IdeasPage />} />
+              <Route path="/teams" element={<TeamsPage />} />
+              <Route path="/mentors" element={<MentorsPage />} />
+              <Route path="/opportunities" element={<OpportunitiesPage />} />
+              <Route path="/recruiter" element={<RecruiterDashboardPage />} />
+              <Route path="/verify/:code" element={<VerifyCertificatePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/admin" element={<AdminLayout />}>
@@ -85,6 +122,7 @@ export function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }
 

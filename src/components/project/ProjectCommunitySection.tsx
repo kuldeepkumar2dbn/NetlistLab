@@ -164,11 +164,11 @@ export function ProjectCommunitySection({
   return (
     <Card padding="lg" className="space-y-6">
       {/* Rating Bar */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900">Community Discussion & Rating</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Average rating: <span className="font-semibold text-slate-900">{ratingAvg.toFixed(1)}</span> ({ratingCount}{' '}
+          <h2 className="text-xl font-semibold text-foreground">Community Discussion & Rating</h2>
+          <p className="mt-1 text-sm text-muted">
+            Average rating: <span className="font-semibold text-foreground">{ratingAvg.toFixed(1)}</span> ({ratingCount}{' '}
             {ratingCount === 1 ? 'rating' : 'ratings'})
           </p>
         </div>
@@ -180,11 +180,11 @@ export function ProjectCommunitySection({
               type="button"
               onClick={() => handleRate(star)}
               aria-label={`Rate ${star} out of 5 stars`}
-              className="rounded-md p-1 text-slate-300 hover:text-amber-500 focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="rounded-md p-1 text-muted hover:text-amber-500 focus-visible:ring-2 focus-visible:ring-primary"
             >
               <Star
                 className={`h-5 w-5 ${
-                  star <= userRating ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+                  star <= userRating ? 'fill-amber-400 text-amber-500' : 'text-muted'
                 }`}
               />
             </button>
@@ -193,7 +193,7 @@ export function ProjectCommunitySection({
       </div>
 
       {feedbackMsg && (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-700">
+        <p className="rounded-lg border border-border bg-surface-subtle px-3.5 py-2 text-sm text-foreground-secondary">
           {feedbackMsg}
         </p>
       )}
@@ -216,7 +216,7 @@ export function ProjectCommunitySection({
           </div>
         </form>
       ) : (
-        <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+        <div className="flex items-center justify-between rounded-lg border border-border bg-surface-subtle p-4 text-sm text-foreground-secondary">
           <span>Log in to rate this project or join the discussion.</span>
           <Link to="/login">
             <Button variant="outline" size="sm">
@@ -229,22 +229,22 @@ export function ProjectCommunitySection({
       {/* Comments List */}
       <div className="space-y-4">
         {comments.length === 0 ? (
-          <div className="flex items-center gap-2 py-4 text-sm text-slate-500">
+          <div className="flex items-center gap-2 py-4 text-sm text-muted">
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             <span>No comments yet. Start the conversation!</span>
           </div>
         ) : (
           comments.map((c) => (
-            <div key={c.id} className="rounded-lg border border-slate-200 bg-white p-4">
+            <div key={c.id} className="rounded-lg border border-border bg-card p-4">
               <div className="flex items-center justify-between">
                 <div className="text-sm">
                   <Link
                     to={`/profile/${c.author_username}`}
-                    className="font-semibold text-slate-900 hover:text-blue-600"
+                    className="font-semibold text-foreground hover:text-primary"
                   >
                     {c.author_name}
                   </Link>
-                  <span className="ml-2 text-xs text-slate-500">
+                  <span className="ml-2 text-xs text-muted">
                     {new Date(c.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -253,13 +253,13 @@ export function ProjectCommunitySection({
                     type="button"
                     aria-label="Delete comment"
                     onClick={() => handleDeleteComment(c.id)}
-                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                    className="rounded p-1 text-muted hover:bg-surface-subtle hover:text-red-600 dark:hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{c.body}</p>
+              <p className="mt-2 whitespace-pre-line text-sm text-foreground-secondary">{c.body}</p>
             </div>
           ))
         )}

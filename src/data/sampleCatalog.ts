@@ -128,6 +128,49 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
     rating_avg: 4.8,
     rating_count: 14,
     published_at: '2026-11-20T10:00:00Z',
+    engine_schema_slug: 'arduino-rpi-mcu',
+    universal_metadata: {
+      estimatedBuildTime: '14 hours',
+      estimatedBudget: 'Under ₹1,000',
+      isOpenSource: true,
+      lookingForCollaborators: true,
+      openRolesNeeded: ['PCB Layout', 'Solar Enclosure CAD'],
+      feedbackFocus: 'Circuit/Wiring Check',
+      coBuilders: [{ name: 'Maya Lin', role: 'MQTT Dashboard' }],
+    },
+    block_values: {
+      hardware_specs: [
+        { key: 'Board / Controller', value: 'ESP32-S3-WROOM-1' },
+        { key: 'IDE / Framework', value: 'PlatformIO + Arduino Core' },
+        { key: 'Required Libraries & Versions', value: 'PubSubClient@2.8, Adafruit_BME280@2.2.4' },
+        { key: 'Power Requirements', value: '3.7V LiFePO4 + 6W Solar MPPT (45 µA deep sleep)' },
+      ],
+      bom_table: [
+        { name: 'ESP32-S3 DevKit', qty: '1', specs: 'N16R8', price: '450', link: 'https://www.espressif.com' },
+        { name: 'BME280 Sensor', qty: '1', specs: 'I2C 3.3V', price: '220', link: 'https://www.bosch-sensortec.com' },
+        { name: 'CN3065 Solar Charger', qty: '1', specs: 'MPPT 5V-6V', price: '180', link: '' },
+      ],
+      pinout_table: [
+        { board_pin: 'GPIO 8', component_pin: 'BME280 SDA', signal: 'I2C Data (4.7kΩ pull-up)' },
+        { board_pin: 'GPIO 9', component_pin: 'BME280 SCL', signal: 'I2C Clock (4.7kΩ pull-up)' },
+        { board_pin: '3V3 / GND', component_pin: 'BME280 VCC / GND', signal: 'Regulated 3.3V power' },
+      ],
+      simulator_embed: { mode: 'simulator', url: 'https://wokwi.com/projects/322577683855704658' },
+      hardware_file_vault: [
+        { name: 'weather_station_schematic.pdf', kind: 'Schematic PDF', size: '420 KB', url: 'https://github.com/example/esp32-solar-weather' },
+        { name: 'enclosure_v1.stl', kind: '3D STL', size: '1.8 MB', url: 'https://github.com/example/esp32-solar-weather' },
+      ],
+      hardware_troubleshooting: [
+        {
+          title: 'Brownout detector triggered on Wi-Fi TX spikes',
+          content: 'Added a 470µF low-ESR electrolytic capacitor across the 3.3V rail close to the ESP32-S3 module.',
+        },
+        {
+          title: 'I2C bus lockup after deep sleep wake',
+          content: 'Called Wire.begin(8, 9) explicitly after waking from RTC timer and added 4.7kΩ pull-ups.',
+        },
+      ],
+    },
     steps: [
       {
         step_number: 1,
@@ -197,6 +240,34 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
     rating_avg: 4.7,
     rating_count: 19,
     published_at: '2026-11-28T14:30:00Z',
+    engine_schema_slug: 'ai-websites-apps',
+    universal_metadata: {
+      estimatedBuildTime: '3 weekends',
+      estimatedBudget: 'Free',
+      isOpenSource: true,
+      lookingForCollaborators: false,
+      feedbackFocus: 'Architecture Review',
+    },
+    block_values: {
+      ai_stack_specs: [
+        { key: 'AI Tools Used', value: 'Cursor, Gemini, Claude' },
+        { key: 'Deployment Stack', value: 'React + TypeScript + Vite + Vercel + Supabase' },
+        { key: 'Monthly Hosting Cost', value: 'Free Tier / $0' },
+      ],
+      what_i_architected:
+        'Designed the normalized PostgreSQL RLS policies for multi-tenant workspaces, replaced naive optimistic updates with versioned mutations, and audited all external URL inputs.',
+      live_preview_embed: { mode: 'desktop', url: 'https://example.com/devflow' },
+      prompts_rules_vault: [
+        {
+          title: 'RLS Security Guardrails Prompt',
+          content: 'Ensure every public table enables Row Level Security and validates ownership on INSERT/UPDATE/DELETE using auth.uid().',
+        },
+      ],
+      build_timeline: [
+        { version: 'v0.1', date: '2026-11-10', notes: 'Initial schema & keyboard triage board.' },
+        { version: 'v1.0', date: '2026-11-28', notes: 'Public milestone pages and RLS hardening.' },
+      ],
+    },
     steps: [
       {
         step_number: 1,
@@ -271,6 +342,15 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
     rating_avg: 4.9,
     rating_count: 22,
     published_at: '2026-12-01T09:15:00Z',
+    universal_metadata: {
+      estimatedBuildTime: '22 hours',
+      estimatedBudget: '₹1,000–₹5,000',
+      isOpenSource: true,
+      lookingForCollaborators: true,
+      openRolesNeeded: ['Dataset Annotator', 'Edge Inference Optimization'],
+      feedbackFocus: 'Architecture Review',
+      replicationCount: 18,
+    },
     steps: [
       {
         step_number: 1,
@@ -328,6 +408,14 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
     rating_avg: 4.6,
     rating_count: 9,
     published_at: '2026-11-15T16:00:00Z',
+    universal_metadata: {
+      estimatedBuildTime: '30 hours',
+      estimatedBudget: '₹5,000+',
+      isOpenSource: true,
+      lookingForCollaborators: false,
+      feedbackFocus: 'Architecture Review',
+      replicationCount: 11,
+    },
     steps: [
       {
         step_number: 1,
@@ -375,6 +463,14 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
     rating_avg: 4.5,
     rating_count: 8,
     published_at: '2026-12-03T11:20:00Z',
+    universal_metadata: {
+      estimatedBuildTime: '6 hours',
+      estimatedBudget: 'Free',
+      isOpenSource: true,
+      lookingForCollaborators: false,
+      feedbackFocus: 'General Feedback',
+      replicationCount: 27,
+    },
     steps: [
       {
         step_number: 1,
@@ -395,5 +491,65 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
         ],
       },
     ],
+  },
+  {
+    id: 'proj-6',
+    slug: 'smart-home-esp32-energy-node',
+    title: 'Smart Home ESP32 Energy & Relay Node',
+    summary:
+      'Wi-Fi power meter and dual-relay controller built with ESP32 and PZEM-004T under ₹1,000 for real-time appliance monitoring.',
+    description:
+      'A compact smart home node that measures AC voltage, current, and wattage using a non-invasive CT clamp and publishes live telemetry to a local dashboard with safe relay scheduling.',
+    difficulty: 'beginner',
+    status: 'published',
+    category: SAMPLE_CATEGORIES[0]!,
+    project_type: SAMPLE_PROJECT_TYPES[0]!,
+    author: {
+      id: 'user-1',
+      username: 'aarav-embedded',
+      display_name: 'Aarav Mehta',
+      avatar_url: null,
+      role: 'user',
+    },
+    technologies: ['ESP32', 'Arduino', 'MQTT', 'C++'],
+    thumbnail_url: null,
+    repo_url: 'https://github.com/example/esp32-smart-energy-node',
+    live_url: null,
+    view_count: 589,
+    rating_avg: 4.9,
+    rating_count: 19,
+    published_at: '2026-12-06T08:30:00Z',
+    engine_schema_slug: 'arduino-rpi-mcu',
+    universal_metadata: {
+      estimatedBuildTime: '5 hours',
+      estimatedBudget: 'Under ₹1,000',
+      isOpenSource: true,
+      lookingForCollaborators: true,
+      openRolesNeeded: ['Home Assistant YAML', '3D DIN-Rail Case'],
+      feedbackFocus: 'Circuit/Wiring Check',
+      replicationCount: 34,
+    },
+    block_values: {
+      hardware_specs: [
+        { key: 'Board / Controller', value: 'ESP32-WROOM-32 DevKit' },
+        { key: 'IDE / Framework', value: 'Arduino IDE 2.3 + ESPAsyncWebServer' },
+        { key: 'Required Libraries & Versions', value: 'PZEM004Tv30@1.1.2, PubSubClient@2.8' },
+        { key: 'Power Requirements', value: '5V 1A isolated buck module' },
+      ],
+      bom_table: [
+        { name: 'ESP32 DevKit V1', qty: '1', specs: '38-pin Wi-Fi/BLE', price: '380', link: '' },
+        { name: 'PZEM-004T v3.0 + CT', qty: '1', specs: '100A AC meter', price: '420', link: '' },
+        { name: '2-Channel 5V Relay', qty: '1', specs: 'Opto-isolated', price: '140', link: '' },
+      ],
+      simulator_embed: { mode: 'simulator', url: 'https://wokwi.com/projects/322577683855704658' },
+    },
+    steps: [
+      {
+        step_number: 1,
+        title: 'Wire PZEM-004T UART to ESP32 Serial2',
+        content: 'Connect TX/RX through a 3.3V logic level shifter to GPIO16 and GPIO17.',
+      },
+    ],
+    type_fields: [],
   },
 ];
