@@ -64,7 +64,7 @@ export function AdminLayout() {
         <aside className="w-full shrink-0 lg:w-60">
           <Card padding="sm">
             <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted">
-              Admin Console
+              NetlistLab Admin
             </div>
             <nav aria-label="Admin navigation" className="mt-1 space-y-1">
               {adminNav.map((item) => (

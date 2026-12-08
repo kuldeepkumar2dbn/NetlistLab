@@ -67,8 +67,8 @@ export function RegisterPage() {
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground">Create your account</h1>
-            <p className="text-xs text-muted">Join builders sharing real engineering work.</p>
+            <h1 className="text-xl font-bold text-foreground">Join NetlistLab</h1>
+            <p className="text-xs text-muted">Join hardware, software & AI builders sharing real work.</p>
           </div>
         </div>
 

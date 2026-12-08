@@ -107,7 +107,7 @@ export function ExploreProjectsPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Explore Projects</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Explore NetlistLab</h1>
           <p className="mt-1.5 text-sm text-foreground-secondary">
             Search and filter published builds across hardware, software, web apps, robotics, and AI.
           </p>

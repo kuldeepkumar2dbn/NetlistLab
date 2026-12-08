@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Plus, Search, Shield, User, X } from 'lucide-react';
+import { SITE_CONFIG } from '../../config/site';
 import { useAuth } from '../../features/auth/useAuth';
 import { CommandPaletteSearch } from '../search/CommandPaletteSearch';
 import { Button, Logo, ThemeSwitcher } from '../ui';
@@ -68,7 +69,7 @@ export function Navbar() {
       <header className="sticky top-0 z-50 isolate w-full border-b border-border bg-card/90 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Logo */}
-        <Link to="/" className="flex flex-shrink-0 items-center" aria-label="Project Showcase Home">
+        <Link to="/" className="flex flex-shrink-0 items-center" aria-label={`${SITE_CONFIG.name} Home`}>
           <Logo />
         </Link>
 

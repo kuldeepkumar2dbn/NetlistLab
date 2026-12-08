@@ -66,9 +66,9 @@ export function LoginPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-foreground">
-              {resetMode ? 'Reset Password' : 'Log in to your account'}
+              {resetMode ? 'Reset Password' : 'Log in to NetlistLab'}
             </h1>
-            <p className="text-xs text-muted">Every Build Deserves a Showcase.</p>
+            <p className="text-xs text-muted">Where Hardware, Software & AI Builders Showcase Real Work.</p>
           </div>
         </div>
 

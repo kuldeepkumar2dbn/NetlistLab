@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { SITE_CONFIG } from '../../config/site';
 import { Logo } from '../ui';
 
 export function Footer() {
@@ -7,10 +8,10 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div className="space-y-2">
-            <Link to="/" aria-label="Project Showcase Home">
+            <Link to="/" aria-label={`${SITE_CONFIG.name} Home`}>
               <Logo />
             </Link>
-            <p className="text-sm text-muted">Every Build Deserves a Showcase.</p>
+            <p className="text-sm text-muted">{SITE_CONFIG.tagline}</p>
           </div>
 
           <div className="flex flex-wrap gap-6 text-sm text-foreground-secondary">
@@ -45,7 +46,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 border-t border-border pt-6 text-xs text-muted">
-          &copy; {new Date().getFullYear()} Universal Project Showcase Platform. Built with security-first architecture.
+          &copy; {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.
         </div>
       </div>
     </footer>

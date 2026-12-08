@@ -17,9 +17,9 @@ export function HomePage() {
       <section className="border-b border-border bg-card">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="max-w-3xl">
-            <Badge variant="primary">Universal Project Engine</Badge>
+            <Badge variant="primary">NetlistLab · Universal Project Engine</Badge>
             <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Every Build Deserves a Showcase.
+              Where Hardware, Software & AI Builders Showcase Real Work.
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-foreground-secondary">
               Publish, document, and discover real-world electronics, embedded systems, robotics,

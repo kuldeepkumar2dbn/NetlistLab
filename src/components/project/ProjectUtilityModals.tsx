@@ -136,8 +136,8 @@ export function EmbedBadgeModal({
 }) {
   const [copiedKind, setCopiedKind] = useState<'md' | 'html' | null>(null);
   const projectUrl = `${window.location.origin}/projects/${project.slug}`;
-  const markdownSnippet = `[![${project.title} on Project Showcase](https://img.shields.io/badge/Project_Showcase-${encodeURIComponent(project.title)}-2563EB?style=flat-square)](${projectUrl})`;
-  const htmlSnippet = `<a href="${projectUrl}" target="_blank" rel="noopener noreferrer">View ${project.title} on Project Showcase</a>`;
+  const markdownSnippet = `[![Featured on NetlistLab](https://img.shields.io/badge/Featured_on-NetlistLab-2563EB?style=flat-square)](${projectUrl})`;
+  const htmlSnippet = `<a href="${projectUrl}" target="_blank" rel="noopener noreferrer">Featured on NetlistLab — ${project.title}</a>`;
 
   function copy(kind: 'md' | 'html', text: string) {
     navigator.clipboard?.writeText(text).catch(() => {});

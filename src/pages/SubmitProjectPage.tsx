@@ -265,9 +265,9 @@ export function SubmitProjectPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
-          <Badge variant="primary">Universal Project Engine</Badge>
+          <Badge variant="primary">NetlistLab · Universal Project Engine</Badge>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-            Submit a Project
+            Submit a Project to NetlistLab
           </h1>
           <p className="mt-1 text-sm text-foreground-secondary">
             Choose a category schema to dynamically load its specifications, BOM tables, embeds, and documentation blocks.

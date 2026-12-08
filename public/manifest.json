@@ -1,0 +1,16 @@
+{
+  "name": "NetlistLab",
+  "short_name": "NetlistLab",
+  "description": "Where Hardware, Software & AI Builders Showcase Real Work",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

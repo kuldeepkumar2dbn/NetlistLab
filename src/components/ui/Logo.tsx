@@ -1,56 +1,121 @@
+import { SITE_CONFIG } from '../../config/site';
+
 export function Logo() {
   return (
-    <div className="flex select-none items-center gap-2.5 shrink-0">
+    <div className="flex select-none items-center gap-2.5 shrink-0" aria-label={SITE_CONFIG.name}>
+      {/* NetlistLab "N" Circuit Mark */}
       <svg
-        viewBox="0 0 160 120"
+        viewBox="0 0 120 110"
         className="h-8 w-auto md:h-9"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
+        role="img"
+        aria-label={SITE_CONFIG.name}
       >
-        {/* Blue swooshes / orbits */}
+        <defs>
+          <linearGradient id="netlistBlueGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#18b4ff" />
+            <stop offset="100%" stopColor="#0066ff" />
+          </linearGradient>
+        </defs>
+
+        {/* Bottom-left PCB traces */}
         <path
-          d="M 52 108 C 22 108, 18 84, 38 64 C 43 59, 50 54, 57 51"
-          stroke="#0084ff"
-          strokeWidth="6"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <path
-          d="M 102 24 C 132 24, 136 48, 116 68 C 111 73, 104 78, 97 81"
-          stroke="#0084ff"
-          strokeWidth="6"
-          strokeLinecap="round"
-          fill="none"
-        />
-        {/* Main P Body */}
-        <path
-          d="M 55 106 
-             L 75 42
-             L 52 42 
-             C 52 42, 60 18, 104 18 
-             C 134 18, 142 42, 115 62 
-             C 106 69, 90 73, 75 73 
-             L 64 106 Z"
-          className="fill-slate-900 dark:fill-white"
-        />
-        {/* Internal Play Triangle */}
-        <path d="M 88 34 L 98 40 L 88 46 Z" fill="#0084ff" />
-        {/* Code brackets </> inside bottom of P */}
-        <path
-          d="M 76 84 L 70 88 L 76 92 M 88 84 L 94 88 L 88 92 M 83 82 L 80 94"
-          stroke="#0084ff"
-          strokeWidth="2.5"
+          d="M 28 74 L 18 84 L 18 96"
+          className="stroke-slate-300 dark:stroke-zinc-600"
+          strokeWidth="3.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+        <circle
+          cx="18"
+          cy="99"
+          r="4"
+          className="stroke-slate-300 dark:stroke-zinc-600"
+          strokeWidth="3"
+          fill="none"
+        />
+        <path
+          d="M 42 74 L 30 86 L 30 98"
+          stroke="#0ea5e9"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="30" cy="102" r="4" stroke="#0ea5e9" strokeWidth="3" fill="none" />
+
+        {/* Top-right PCB traces */}
+        <path
+          d="M 68 46 L 80 34 L 80 20"
+          stroke="#0ea5e9"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="80" cy="16" r="4" stroke="#0ea5e9" strokeWidth="3" fill="none" />
+        <path
+          d="M 80 46 L 95 31 L 95 16"
+          className="stroke-slate-300 dark:stroke-zinc-600"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle
+          cx="95"
+          cy="12"
+          r="4"
+          className="stroke-slate-300 dark:stroke-zinc-600"
+          strokeWidth="3"
+          fill="none"
+        />
+
+        {/* Inner curved blue fold on left leg */}
+        <path
+          d="M 28 42 C 28 32, 38 30, 44 38 L 44 64 L 28 64 Z"
+          fill="url(#netlistBlueGrad)"
+        />
+
+        {/* Right vertical blue bar */}
+        <path
+          d="M 74 44 L 90 30 L 90 88 C 90 93, 85 96, 80 93 L 74 88 Z"
+          fill="url(#netlistBlueGrad)"
+        />
+
+        {/* Main N ribbon (left leg + diagonal) */}
+        <path
+          d="M 28 24 C 28 19, 34 17, 39 20 L 74 62 L 74 88 L 44 52 L 44 82 L 28 66 Z"
+          className="fill-slate-900 dark:fill-white"
+        />
       </svg>
+
+      {/* Subtle vertical divider */}
+      <div className="h-7 w-px bg-slate-200 dark:bg-zinc-800" aria-hidden="true" />
+
+      {/* Wordmark + </> + Subtext */}
       <div className="flex flex-col leading-none">
-        <span className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white md:text-base">
-          Project <span className="text-[#3b82f6]">Showcase</span>
-        </span>
-        <span className="mt-0.5 text-[7.5px] font-medium uppercase tracking-widest text-slate-500 dark:text-zinc-400">
-          Build • Showcase • Learn
+        <div className="flex items-start gap-0.5">
+          <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white md:text-lg">
+            Netlist<span className="text-[#0088ff]">Lab</span>
+          </span>
+          <svg
+            viewBox="0 0 24 16"
+            className="mt-0.5 h-3 w-4 text-[#0088ff]"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M 7 4 L 2 8 L 7 12 M 17 4 L 22 8 L 17 12 M 13.5 2.5 L 10.5 13.5"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <span className="mt-0.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-400">
+          Projects <span className="text-[#0088ff]">•</span> Skills{' '}
+          <span className="text-[#0088ff]">•</span> Collaboration
         </span>
       </div>
     </div>
