@@ -8,15 +8,31 @@ export function CategoriesPage() {
   const categories = getCategories();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-border pb-6">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">Categories</h1>
-        <p className="mt-1.5 text-sm text-foreground-secondary">
-          Explore engineering and software builds organized by discipline.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+      <div className="mb-4 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center dark:border-zinc-800">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
+              Categories
+            </h1>
+            <Badge variant="neutral" className="font-mono text-[10px]">
+              {categories.length} Disciplines
+            </Badge>
+          </div>
+          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            Explore engineering and software builds organized by discipline.
+          </p>
+        </div>
+        <Link
+          to="/explore"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground dark:border-zinc-800 dark:bg-zinc-950"
+        >
+          <span>Explore All</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {categories.map((cat) => {
           const { total } = getPublishedProjects({ categorySlug: cat.slug });
           return (

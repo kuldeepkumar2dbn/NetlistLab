@@ -61,22 +61,24 @@ export function NewsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Compact Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-end dark:border-zinc-800">
+    <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+      {/* Compact Single-Row Header */}
+      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center dark:border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-            <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>NetlistLab Briefs</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
+              Engineering &amp; Tech News
+            </h1>
+            <Badge variant="primary" className="inline-flex items-center gap-1 text-[10px]">
+              <Newspaper className="h-3 w-3" aria-hidden="true" />
+              <span>Briefs</span>
+            </Badge>
           </div>
-          <h1 className="mt-1.5 text-3xl font-bold tracking-tight text-foreground">
-            Engineering &amp; Tech News
-          </h1>
-          <p className="mt-1.5 text-sm text-foreground-secondary">
+          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
             Curated hardware, AI, robotics, and developer updates in brief.
           </p>
         </div>
-        <div className="w-full md:w-72">
+        <div className="w-full sm:w-64 md:w-72">
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted"
@@ -87,19 +89,17 @@ export function NewsPage() {
               placeholder="Search briefs, chips, or tags..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="pl-9"
+              className="h-9 pl-9 text-xs sm:text-sm"
             />
           </div>
         </div>
       </div>
 
       {/* Compact 3/4-Height Notice & Ad Banner */}
-      <div className="mt-6">
-        <NewsNoticeAdBanner />
-      </div>
+      <NewsNoticeAdBanner />
 
       {/* Category Filter Pills */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {NEWS_CATEGORIES.map((cat) => (
           <button
             key={cat}
