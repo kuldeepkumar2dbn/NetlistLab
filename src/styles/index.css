@@ -64,3 +64,23 @@
     color: #000000 !important;
   }
 }
+
+@keyframes netlist-marquee-rtl {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-netlist-marquee {
+  animation: netlist-marquee-rtl 40s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-netlist-marquee {
+    animation: none;
+  }
+}

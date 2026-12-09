@@ -35,6 +35,9 @@ export interface UserSkillItem {
 }
 
 export interface PortfolioSettings {
+  display_name?: string;
+  avatar_url?: string;
+  institute?: string;
   headline: string;
   bio: string;
   website_url: string;
@@ -158,6 +161,9 @@ export interface LocalPortfolioBundle {
 
 export const DEFAULT_PORTFOLIO_BUNDLE: LocalPortfolioBundle = {
   settings: {
+    display_name: '',
+    avatar_url: '',
+    institute: '',
     headline: '',
     bio: '',
     website_url: '',
@@ -200,4 +206,146 @@ export function computeProfileCompletion(bundle: LocalPortfolioBundle): number {
   if (bundle.education.length > 0) score += 15;
   if (bundle.skills.length > 0) score += 20;
   return Math.min(100, score);
+}
+
+const PINNED_PREFIX = 'netlistlab_pinned_';
+const STATUS_OVERRIDE_PREFIX = 'netlistlab_status_';
+const DELETED_PREFIX = 'netlistlab_deleted_';
+export const MAX_PINNED_PROJECTS = 3;
+
+function assertOwnerAuthorization(ownerId: string, actorUserId?: string | null) {
+  if (!actorUserId || actorUserId !== ownerId) {
+    throw new Error('Unauthorized: only the profile owner can perform this action.');
+  }
+}
+
+export function getPinnedProjectIds(username: string): string[] {
+  return readJsonArray(`${PINNED_PREFIX}${username.toLowerCase()}`);
+}
+
+export async function togglePinProject(
+  projectId: string,
+  ownerId: string,
+  actorUserId: string | undefined,
+  username: string,
+): Promise<{ pinnedIds: string[]; error?: string }> {
+  assertOwnerAuthorization(ownerId, actorUserId);
+  const key = `${PINNED_PREFIX}${username.toLowerCase()}`;
+  const current = readJsonArray(key);
+  const isPinned = current.includes(projectId);
+
+  if (!isPinned && current.length >= MAX_PINNED_PROJECTS) {
+    return {
+      pinnedIds: current,
+      error: `You can pin up to ${MAX_PINNED_PROJECTS} projects. Unpin one first.`,
+    };
+  }
+
+  const next = isPinned ? current.filter((id) => id !== projectId) : [...current, projectId];
+  localStorage.setItem(key, JSON.stringify(next));
+  return { pinnedIds: next };
+}
+
+export function getProjectStatusOverrides(username: string): Record<string, 'published' | 'draft'> {
+  try {
+    const raw = localStorage.getItem(`${STATUS_OVERRIDE_PREFIX}${username.toLowerCase()}`);
+    return raw ? (JSON.parse(raw) as Record<string, 'published' | 'draft'>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function setProjectStatusOverride(
+  projectId: string,
+  nextStatus: 'published' | 'draft',
+  ownerId: string,
+  actorUserId: string | undefined,
+  username: string,
+): Promise<Record<string, 'published' | 'draft'>> {
+  assertOwnerAuthorization(ownerId, actorUserId);
+  if (isSupabaseConfigured && supabase && actorUserId) {
+    const { error } = await supabase
+      .from('projects')
+      .update({ status: nextStatus })
+      .eq('id', projectId)
+      .eq('author_id', actorUserId);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+  const key = `${STATUS_OVERRIDE_PREFIX}${username.toLowerCase()}`;
+  const current = getProjectStatusOverrides(username);
+  const next = { ...current, [projectId]: nextStatus };
+  localStorage.setItem(key, JSON.stringify(next));
+  return next;
+}
+
+export function getDeletedProjectIds(username: string): string[] {
+  return readJsonArray(`${DELETED_PREFIX}${username.toLowerCase()}`);
+}
+
+export async function deleteOwnerProject(
+  projectId: string,
+  ownerId: string,
+  actorUserId: string | undefined,
+  username: string,
+): Promise<string[]> {
+  assertOwnerAuthorization(ownerId, actorUserId);
+  if (isSupabaseConfigured && supabase && actorUserId) {
+    const { error } = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', projectId)
+      .eq('author_id', actorUserId);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+  const key = `${DELETED_PREFIX}${username.toLowerCase()}`;
+  const current = readJsonArray(key);
+  const next = Array.from(new Set([...current, projectId]));
+  localStorage.setItem(key, JSON.stringify(next));
+
+  // Also unpin if pinned
+  const pinKey = `${PINNED_PREFIX}${username.toLowerCase()}`;
+  const pinned = readJsonArray(pinKey).filter((id) => id !== projectId);
+  localStorage.setItem(pinKey, JSON.stringify(pinned));
+  return next;
+}
+
+export async function updateOwnerProfileSettings(
+  ownerId: string,
+  actorUserId: string | undefined,
+  username: string,
+  patch: Partial<PortfolioSettings>,
+): Promise<LocalPortfolioBundle> {
+  assertOwnerAuthorization(ownerId, actorUserId);
+  if (isSupabaseConfigured && supabase && actorUserId) {
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        display_name: patch.display_name,
+        avatar_url: patch.avatar_url || null,
+        bio: patch.bio || null,
+        website_url: patch.website_url || null,
+        github_url: patch.github_url || null,
+        linkedin_url: patch.linkedin_url || null,
+        collaboration_status: patch.collaboration_status,
+      })
+      .eq('id', actorUserId);
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+  const cleanUser = username.toLowerCase();
+  const current = loadLocalPortfolio(cleanUser);
+  const updated: LocalPortfolioBundle = {
+    ...current,
+    settings: {
+      ...current.settings,
+      ...patch,
+    },
+  };
+  saveLocalPortfolio(cleanUser, updated);
+  return updated;
 }

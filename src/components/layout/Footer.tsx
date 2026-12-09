@@ -1,53 +1,35 @@
 import { Link } from 'react-router-dom';
 import { SITE_CONFIG } from '../../config/site';
-import { Logo } from '../ui';
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
-          <div className="space-y-2">
-            <Link to="/" aria-label={`${SITE_CONFIG.name} Home`}>
-              <Logo />
-            </Link>
-            <p className="text-sm text-muted">{SITE_CONFIG.tagline}</p>
-          </div>
-
-          <div className="flex flex-wrap gap-6 text-sm text-foreground-secondary">
-            <Link to="/projects" className="hover:text-foreground">
-              Explore Projects
-            </Link>
-            <Link to="/roadmaps" className="hover:text-foreground">
-              Roadmaps
-            </Link>
-            <Link to="/ideas" className="hover:text-foreground">
-              Project Ideas
-            </Link>
-            <Link to="/teams" className="hover:text-foreground">
-              Teams
-            </Link>
-            <Link to="/mentors" className="hover:text-foreground">
-              Mentors
-            </Link>
-            <Link to="/opportunities" className="hover:text-foreground">
-              Opportunities
-            </Link>
-            <Link to="/categories" className="hover:text-foreground">
-              Categories
-            </Link>
-            <Link to="/submit-project" className="hover:text-foreground">
-              Submit Project
-            </Link>
-            <Link to="/dashboard" className="hover:text-foreground">
-              Dashboard
-            </Link>
-          </div>
+    <footer className="border-t border-zinc-200 bg-card dark:border-zinc-800 dark:bg-zinc-950">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-muted sm:flex-row sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2.5">
+          <Link
+            to="/"
+            className="font-bold tracking-tight text-foreground hover:text-primary"
+          >
+            Netlist<span className="text-[#0088ff]">Lab</span>
+          </Link>
+          <span aria-hidden="true">·</span>
+          <span>&copy; {new Date().getFullYear()} {SITE_CONFIG.name}</span>
         </div>
 
-        <div className="mt-8 border-t border-border pt-6 text-xs text-muted">
-          &copy; {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.
-        </div>
+        <nav aria-label="Footer utility links" className="flex flex-wrap items-center gap-5">
+          <Link to="/about" className="transition-colors hover:text-foreground">
+            About
+          </Link>
+          <Link to="/contact" className="transition-colors hover:text-foreground">
+            Contact
+          </Link>
+          <Link to="/privacy" className="transition-colors hover:text-foreground">
+            Privacy
+          </Link>
+          <Link to="/terms" className="transition-colors hover:text-foreground">
+            Terms
+          </Link>
+        </nav>
       </div>
     </footer>
   );

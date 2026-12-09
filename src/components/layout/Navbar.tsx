@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Plus, Search, Shield, User, X } from 'lucide-react';
+import { APP_LAUNCHER_ITEMS } from '../../config/navigation';
 import { SITE_CONFIG } from '../../config/site';
 import { useAuth } from '../../features/auth/useAuth';
 import { CommandPaletteSearch } from '../search/CommandPaletteSearch';
 import { Button, Logo, ThemeSwitcher } from '../ui';
+import { AppLauncher } from './AppLauncher';
 
 const navLinks = [
   { to: '/', label: 'Home', end: true },
-  { to: '/projects', label: 'Explore Projects', end: true },
-  { to: '/categories/engineering', label: 'Engineering', end: false },
-  { to: '/categories/websites-apps', label: 'Websites & Apps', end: false },
-  { to: '/categories/ai-projects', label: 'AI Projects', end: false },
-  { to: '/categories', label: 'Community', end: true },
+  { to: '/explore', label: 'Explore', end: true },
+  { to: '/categories', label: 'Categories', end: false },
 ];
 
 const categorySubLinks = [
@@ -140,7 +139,8 @@ export function Navbar() {
             </kbd>
           </button>
           <ThemeSwitcher />
-          <Link to="/submit-project" className="hidden flex-shrink-0 sm:inline-flex">
+          <AppLauncher />
+          <Link to="/submit" className="hidden flex-shrink-0 sm:inline-flex">
             <Button variant="outline" size="sm" className="whitespace-nowrap" leftIcon={<Plus className="h-4 w-4" />}>
               Submit Project
             </Button>
@@ -155,9 +155,9 @@ export function Navbar() {
                   </Button>
                 </Link>
               )}
-              <Link to="/dashboard" className="flex-shrink-0">
+              <Link to="/profile" className="flex-shrink-0">
                 <Button variant="ghost" size="sm" className="whitespace-nowrap" leftIcon={<User className="h-4 w-4" />}>
-                  {profile?.display_name ?? 'Dashboard'}
+                  {profile?.display_name ?? 'My Profile'}
                 </Button>
               </Link>
               <Button
@@ -230,16 +230,42 @@ export function Navbar() {
               </NavLink>
             ))}
           </nav>
+          <div className="mt-4 border-t border-border pt-4">
+            <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              NetlistLab Apps
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {APP_LAUNCHER_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface-subtle/60 p-2.5 text-center text-xs font-medium text-foreground-secondary hover:bg-surface-subtle hover:text-foreground dark:border-zinc-800 dark:bg-zinc-900/60"
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span className="line-clamp-1">{item.title}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
           <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
-            <Link to="/submit-project" onClick={() => setMobileOpen(false)}>
+            <Link to="/submit" onClick={() => setMobileOpen(false)}>
               <Button variant="outline" className="w-full" leftIcon={<Plus className="h-4 w-4" />}>
                 Submit Project
               </Button>
             </Link>
             {user ? (
               <>
-                <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
+                <Link to="/profile" onClick={() => setMobileOpen(false)}>
                   <Button variant="secondary" className="w-full">
+                    My Profile
+                  </Button>
+                </Link>
+                <Link to="/dashboard" onClick={() => setMobileOpen(false)}>
+                  <Button variant="ghost" className="w-full">
                     Dashboard
                   </Button>
                 </Link>

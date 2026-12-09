@@ -31,6 +31,7 @@ export interface ProfileSummary {
   display_name: string;
   avatar_url: string | null;
   role: UserRole;
+  institute?: string | null;
 }
 
 export interface Category {

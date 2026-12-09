@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Hammer, HelpCircle, History, Layers, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Textarea } from '../ui';
 import { useAuth } from '../../features/auth/useAuth';
@@ -7,6 +8,7 @@ import { isValidHttpUrl } from '../../lib/validation';
 interface QaItem {
   id: string;
   authorName: string;
+  authorUsername?: string;
   question: string;
   answer: string;
   solved: boolean;
@@ -16,6 +18,7 @@ interface QaItem {
 interface ReplicationItem {
   id: string;
   builderName: string;
+  builderUsername?: string;
   photoUrl: string;
   note: string;
   createdAt: string;
@@ -86,6 +89,7 @@ export function ProjectDetailTabs({
     const item: QaItem = {
       id: crypto.randomUUID(),
       authorName: profile?.display_name ?? 'Community Member',
+      authorUsername: profile?.username,
       question: questionText.trim(),
       answer: '',
       solved: false,
@@ -114,6 +118,7 @@ export function ProjectDetailTabs({
       {
         id: crypto.randomUUID(),
         builderName: profile?.display_name ?? 'Builder',
+        builderUsername: profile?.username,
         photoUrl: repPhotoUrl.trim(),
         note: repNote.trim(),
         createdAt: new Date().toISOString(),
@@ -196,7 +201,16 @@ export function ProjectDetailTabs({
                 <Card key={q.id} padding="md" className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">{q.authorName}</span>
+                      {q.authorUsername ? (
+                        <Link
+                          to={`/profile/${q.authorUsername}`}
+                          className="text-sm font-semibold text-foreground hover:text-primary"
+                        >
+                          {q.authorName}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-semibold text-foreground">{q.authorName}</span>
+                      )}
                       {q.solved && (
                         <Badge variant="success">
                           <CheckCircle2 className="mr-1 h-3 w-3" /> Solved
@@ -291,7 +305,16 @@ export function ProjectDetailTabs({
                     />
                   )}
                   <div className="flex items-center justify-between text-xs text-muted">
-                    <span className="font-semibold text-foreground">{rep.builderName}</span>
+                    {rep.builderUsername ? (
+                      <Link
+                        to={`/profile/${rep.builderUsername}`}
+                        className="font-semibold text-foreground hover:text-primary"
+                      >
+                        {rep.builderName}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-foreground">{rep.builderName}</span>
+                    )}
                     <span>{new Date(rep.createdAt).toLocaleDateString()}</span>
                   </div>
                   <p className="text-sm text-foreground-secondary">{rep.note}</p>

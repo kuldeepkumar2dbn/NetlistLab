@@ -19,6 +19,7 @@ export interface ProjectFilterParams {
   projectTypeSlug?: string;
   difficulty?: DifficultyLevel | '';
   technology?: string;
+  institute?: string;
   budget?: string;
   hasLiveDemo?: boolean;
   isOpenSource?: boolean;
@@ -60,6 +61,7 @@ export function getPublishedProjects(params: ProjectFilterParams = {}): Paginate
     projectTypeSlug = '',
     difficulty = '',
     technology = '',
+    institute = '',
     budget = '',
     hasLiveDemo = false,
     isOpenSource = false,
@@ -70,6 +72,7 @@ export function getPublishedProjects(params: ProjectFilterParams = {}): Paginate
   } = params;
 
   const q = query.trim().toLowerCase();
+  const inst = institute.trim().toLowerCase();
 
   const filtered = SAMPLE_PROJECTS.filter((project) => {
     if (project.status !== 'published') return false;
@@ -77,6 +80,7 @@ export function getPublishedProjects(params: ProjectFilterParams = {}): Paginate
     if (projectTypeSlug && project.project_type.slug !== projectTypeSlug) return false;
     if (difficulty && project.difficulty !== difficulty) return false;
     if (technology && !project.technologies.includes(technology)) return false;
+    if (inst && (project.author.institute ?? '').toLowerCase() !== inst) return false;
     if (budget && project.universal_metadata?.estimatedBudget !== budget) return false;
     if (hasLiveDemo && !hasProjectLiveDemoOrSimulator(project)) return false;
     if (isOpenSource && !project.universal_metadata?.isOpenSource) return false;

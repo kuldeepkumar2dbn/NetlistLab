@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Flame, Layers, Plus, Trophy } from 'lucide-react';
+import { HeroShowcaseBanner } from '../components/home/HeroShowcaseBanner';
 import { CategoryIcon } from '../components/project/CategoryIcon';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { Badge, Button, Card } from '../components/ui';
@@ -13,36 +14,36 @@ export function HomePage() {
 
   return (
     <div>
-      {/* Hero Section */}
-      <section className="border-b border-border bg-card">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <div className="max-w-3xl">
-            <Badge variant="primary">NetlistLab · Universal Project Engine</Badge>
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Where Hardware, Software & AI Builders Showcase Real Work.
-            </h1>
-            <p className="mt-5 text-lg leading-relaxed text-foreground-secondary">
-              Publish, document, and discover real-world electronics, embedded systems, robotics,
-              software, websites, and AI projects—built for students, engineers, and recruiters.
+      {/* Compact Top Intro Strip + Split Showcase Banner Carousel */}
+      <section className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
+        <div className="mb-4 flex flex-col justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge variant="primary">NetlistLab</Badge>
+            <p className="text-sm font-medium text-foreground">
+              Where Hardware, Software &amp; AI Builders Showcase Real Work
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/explore">
-                <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  Explore Projects
-                </Button>
-              </Link>
-              <Link to="/submit-project">
-                <Button variant="outline" size="lg" leftIcon={<Plus className="h-4 w-4" />}>
-                  Submit Your Build
-                </Button>
-              </Link>
-            </div>
+          </div>
+          <div className="flex flex-shrink-0 items-center gap-3">
+            <Link to="/submit">
+              <Button variant="outline" size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />}>
+                Submit Build
+              </Button>
+            </Link>
+            <Link
+              to="/explore"
+              className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary hover:underline"
+            >
+              <span>Explore All</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
+
+        <HeroShowcaseBanner />
       </section>
 
       {/* Categories Highlight */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">

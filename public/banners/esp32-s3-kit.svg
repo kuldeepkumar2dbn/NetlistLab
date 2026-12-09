@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" fill="#09090B"/>
+  <defs>
+    <radialGradient id="glow4" cx="45%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#glow4)"/>
+  <!-- Dev Board -->
+  <rect x="255" y="120" width="450" height="300" rx="16" fill="#111113" stroke="#27272A" stroke-width="2"/>
+  <!-- Pin Headers Top & Bottom -->
+  <g fill="#F59E0B">
+    <circle cx="300" cy="145" r="5"/><circle cx="325" cy="145" r="5"/><circle cx="350" cy="145" r="5"/><circle cx="375" cy="145" r="5"/><circle cx="400" cy="145" r="5"/><circle cx="425" cy="145" r="5"/><circle cx="450" cy="145" r="5"/><circle cx="475" cy="145" r="5"/><circle cx="500" cy="145" r="5"/><circle cx="525" cy="145" r="5"/><circle cx="550" cy="145" r="5"/><circle cx="575" cy="145" r="5"/><circle cx="600" cy="145" r="5"/><circle cx="625" cy="145" r="5"/>
+    <circle cx="300" cy="395" r="5"/><circle cx="325" cy="395" r="5"/><circle cx="350" cy="395" r="5"/><circle cx="375" cy="395" r="5"/><circle cx="400" cy="395" r="5"/><circle cx="425" cy="395" r="5"/><circle cx="450" cy="395" r="5"/><circle cx="475" cy="395" r="5"/><circle cx="500" cy="395" r="5"/><circle cx="525" cy="395" r="5"/><circle cx="550" cy="395" r="5"/><circle cx="575" cy="395" r="5"/><circle cx="600" cy="395" r="5"/><circle cx="625" cy="395" r="5"/>
+  </g>
+  <!-- Dual USB-C Ports -->
+  <rect x="235" y="210" width="38" height="44" rx="6" fill="#27272A" stroke="#52525B"/>
+  <rect x="235" y="286" width="38" height="44" rx="6" fill="#27272A" stroke="#52525B"/>
+  <!-- SoC Shield -->
+  <rect x="375" y="195" width="210" height="150" rx="10" fill="#18181B" stroke="#0EA5E9" stroke-width="2"/>
+  <text x="480" y="260" text-anchor="middle" fill="#FAFAFA" font-family="monospace" font-size="18" font-weight="700">ESP32-S3-N16R8</text>
+  <text x="480" y="286" text-anchor="middle" fill="#38BDF8" font-family="monospace" font-size="12">16MB FLASH · 8MB PSRAM</text>
+  <!-- PCB Antenna -->
+  <path d="M620 220 H665 V245 H635 V270 H665 V295 H620" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

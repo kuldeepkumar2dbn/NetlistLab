@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <rect width="960" height="540" fill="#09090B"/>
+  <defs>
+    <pattern id="grid1" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" stroke="#18181B" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow1" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#0088FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#grid1)"/>
+  <rect width="960" height="540" fill="url(#glow1)"/>
+  <!-- PCB Board -->
+  <rect x="210" y="105" width="540" height="330" rx="18" fill="#111113" stroke="#27272A" stroke-width="2"/>
+  <!-- Traces -->
+  <path d="M270 270 H370 M590 270 H690 M480 140 V195 M480 345 V400" stroke="#0088FF" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+  <path d="M310 190 L380 230 M650 190 L580 230 M310 350 L380 310 M650 350 L580 310" stroke="#27272A" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- ESP32-S3 Module -->
+  <rect x="380" y="195" width="200" height="150" rx="12" fill="#18181B" stroke="#3F3F46" stroke-width="2"/>
+  <rect x="425" y="220" width="110" height="72" rx="6" fill="#09090B" stroke="#0088FF" stroke-width="1.5"/>
+  <text x="480" y="253" text-anchor="middle" fill="#FAFAFA" font-family="monospace" font-size="16" font-weight="700">ESP32-S3</text>
+  <text x="480" y="274" text-anchor="middle" fill="#38BDF8" font-family="monospace" font-size="11">VOICE + RELAYS</text>
+  <!-- Voice Wave -->
+  <path d="M430 322 Q445 308 460 322 T490 322 T530 322" stroke="#10B981" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- Relay Blocks -->
+  <rect x="615" y="150" width="95" height="60" rx="8" fill="#18181B" stroke="#27272A"/>
+  <circle cx="635" cy="180" r="6" fill="#10B981"/>
+  <text x="672" y="184" text-anchor="middle" fill="#A1A1AA" font-family="monospace" font-size="11">RLY-01</text>
+  <rect x="615" y="330" width="95" height="60" rx="8" fill="#18181B" stroke="#27272A"/>
+  <circle cx="635" cy="360" r="6" fill="#0088FF"/>
+  <text x="672" y="364" text-anchor="middle" fill="#A1A1AA" font-family="monospace" font-size="11">VC-02</text>
+  <!-- Pins -->
+  <circle cx="270" cy="270" r="7" fill="#0088FF"/>
+  <circle cx="690" cy="270" r="7" fill="#0088FF"/>
+</svg>

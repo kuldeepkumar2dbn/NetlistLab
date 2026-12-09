@@ -21,6 +21,7 @@ export function ExploreProjectsPage() {
     () => (searchParams.get('difficulty') as DifficultyLevel | '') ?? '',
   );
   const [technology, setTechnology] = useState(() => searchParams.get('tech') ?? '');
+  const [institute, setInstitute] = useState(() => searchParams.get('institute') ?? '');
   const [budget, setBudget] = useState(() => searchParams.get('budget') ?? '');
   const [hasLiveDemo, setHasLiveDemo] = useState(() => searchParams.get('demo') === '1');
   const [isOpenSource, setIsOpenSource] = useState(() => searchParams.get('openSource') === '1');
@@ -38,6 +39,7 @@ export function ExploreProjectsPage() {
     setCategorySlug(searchParams.get('category') ?? '');
     setDifficulty((searchParams.get('difficulty') as DifficultyLevel | '') ?? '');
     setTechnology(searchParams.get('tech') ?? '');
+    setInstitute(searchParams.get('institute') ?? '');
     setBudget(searchParams.get('budget') ?? '');
     setHasLiveDemo(searchParams.get('demo') === '1');
     setIsOpenSource(searchParams.get('openSource') === '1');
@@ -56,6 +58,7 @@ export function ExploreProjectsPage() {
         categorySlug,
         difficulty,
         technology,
+        institute,
         budget,
         hasLiveDemo,
         isOpenSource,
@@ -69,6 +72,7 @@ export function ExploreProjectsPage() {
       categorySlug,
       difficulty,
       technology,
+      institute,
       budget,
       hasLiveDemo,
       isOpenSource,
@@ -83,6 +87,7 @@ export function ExploreProjectsPage() {
       categorySlug ||
       difficulty ||
       technology ||
+      institute ||
       budget ||
       hasLiveDemo ||
       isOpenSource ||
@@ -94,6 +99,7 @@ export function ExploreProjectsPage() {
     setCategorySlug('');
     setDifficulty('');
     setTechnology('');
+    setInstitute('');
     setBudget('');
     setHasLiveDemo(false);
     setIsOpenSource(false);

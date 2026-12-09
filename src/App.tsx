@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { Skeleton } from './components/ui';
 import { AuthProvider } from './features/auth/AuthContext';
+import { useAuth } from './features/auth/useAuth';
 import { ThemeProvider } from './features/theme/ThemeContext';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { CategoryDetailPage } from './pages/CategoryDetailPage';
@@ -10,6 +11,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ExploreProjectsPage } from './pages/ExploreProjectsPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -78,6 +80,13 @@ function RouteFallback() {
   );
 }
 
+function ProfileRedirect() {
+  const { user, profile, isLoading } = useAuth();
+  if (isLoading) return <RouteFallback />;
+  if (!user || !profile?.username) return <Navigate to="/login" replace />;
+  return <Navigate to={`/profile/${profile.username}`} replace />;
+}
+
 export function App() {
   return (
     <ThemeProvider>
@@ -95,6 +104,7 @@ export function App() {
               <Route path="/categories/:slug" element={<CategoryDetailPage />} />
               <Route path="/submit" element={<SubmitProjectPage />} />
               <Route path="/submit-project" element={<SubmitProjectPage />} />
+              <Route path="/profile" element={<ProfileRedirect />} />
               <Route path="/profile/:username" element={<ProfilePage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/dashboard/portfolio" element={<PortfolioEditorPage />} />
@@ -107,6 +117,46 @@ export function App() {
               <Route path="/opportunities" element={<OpportunitiesPage />} />
               <Route path="/recruiter" element={<RecruiterDashboardPage />} />
               <Route path="/verify/:code" element={<VerifyCertificatePage />} />
+              <Route
+                path="/about"
+                element={
+                  <PlaceholderPage
+                    title="About NetlistLab"
+                    description="NetlistLab is where hardware, software, and AI builders document, share, and collaborate on real engineering projects."
+                    phase="Info"
+                  />
+                }
+              />
+              <Route
+                path="/contact"
+                element={
+                  <PlaceholderPage
+                    title="Contact NetlistLab"
+                    description="Reach out for community partnerships, build challenges, or platform feedback."
+                    phase="Support"
+                  />
+                }
+              />
+              <Route
+                path="/privacy"
+                element={
+                  <PlaceholderPage
+                    title="Privacy Policy"
+                    description="We collect only the account and project data needed to host your public portfolio and builds."
+                    phase="Legal"
+                  />
+                }
+              />
+              <Route
+                path="/terms"
+                element={
+                  <PlaceholderPage
+                    title="Terms of Service"
+                    description="Guidelines for publishing open-source hardware, software, and AI projects on NetlistLab."
+                    phase="Legal"
+                  />
+                }
+              />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/admin" element={<AdminLayout />}>
