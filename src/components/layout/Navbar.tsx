@@ -7,6 +7,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { CommandPaletteSearch } from '../search/CommandPaletteSearch';
 import { Button, Logo, ThemeSwitcher } from '../ui';
 import { AppLauncher } from './AppLauncher';
+import { NotificationBell } from './NotificationBell';
 
 const navLinks = [
   { to: '/', label: 'Home', end: true },
@@ -141,6 +142,7 @@ export function Navbar() {
           </button>
           <ThemeSwitcher />
           <AppLauncher />
+          <NotificationBell />
           <Link to="/submit" className="hidden flex-shrink-0 sm:inline-flex">
             <Button variant="outline" size="sm" className="whitespace-nowrap" leftIcon={<Plus className="h-4 w-4" />}>
               Submit Project
@@ -198,6 +200,7 @@ export function Navbar() {
             <Search className="h-5 w-5" />
           </button>
           <ThemeSwitcher />
+          <NotificationBell />
           <button
             type="button"
             className="inline-flex items-center justify-center rounded-lg p-2 text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
