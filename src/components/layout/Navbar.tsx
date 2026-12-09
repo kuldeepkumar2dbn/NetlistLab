@@ -12,6 +12,7 @@ const navLinks = [
   { to: '/', label: 'Home', end: true },
   { to: '/explore', label: 'Explore', end: true },
   { to: '/categories', label: 'Categories', end: false },
+  { to: '/news', label: 'News', end: false },
 ];
 
 const categorySubLinks = [
@@ -119,8 +120,8 @@ export function Navbar() {
               </div>
             )}
           </div>
-          <NavLink to="/categories" end className={navItemClass}>
-            Community
+          <NavLink to="/news" className={navItemClass}>
+            News
           </NavLink>
         </nav>
 

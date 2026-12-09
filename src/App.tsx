@@ -52,6 +52,9 @@ const RecruiterDashboardPage = lazy(() =>
 const VerifyCertificatePage = lazy(() =>
   import('./pages/VerifyCertificatePage').then((m) => ({ default: m.VerifyCertificatePage })),
 );
+const NewsPage = lazy(() =>
+  import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })),
+);
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
 );
@@ -102,6 +105,8 @@ export function App() {
               <Route path="/projects/:slug/edit" element={<EditProjectPage />} />
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/categories/:slug" element={<CategoryDetailPage />} />
+              <Route path="/news" element={<NewsPage />} />
+              <Route path="/news/:slug" element={<NewsPage />} />
               <Route path="/submit" element={<SubmitProjectPage />} />
               <Route path="/submit-project" element={<SubmitProjectPage />} />
               <Route path="/profile" element={<ProfileRedirect />} />
