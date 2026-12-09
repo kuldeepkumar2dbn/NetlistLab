@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isValidHttpUrl, safeHttpUrlSchema } from '../src/lib/validation.ts';
+import { parseEmbedUrl } from '../src/lib/embed-parser.ts';
 import {
   buildDynamicZodSchema,
   universalMetadataSchema,
@@ -126,5 +127,44 @@ describe('Centralized 6-Block Project Engine & Quality Score', () => {
       hasSourceLink: true,
     });
     assert.equal(score.total, 80);
+  });
+});
+
+describe('Smart Simulator & Live Embed URL Parser', () => {
+  it('parses Wokwi, Tinkercad, CircuitVerse, and Vercel URLs safely', () => {
+    const wokwi = parseEmbedUrl('https://wokwi.com/projects/322577683855704658');
+    assert.equal(wokwi?.provider, 'wokwi');
+    assert.equal(wokwi?.embedUrl, 'https://wokwi.com/projects/322577683855704658');
+    assert.equal(
+      wokwi?.thumbnailUrl,
+      'https://thumbs.wokwi.com/projects/322577683855704658/thumbnail.jpg',
+    );
+    assert.equal(wokwi?.isEmbeddable, true);
+
+    const tinkercad = parseEmbedUrl('https://www.tinkercad.com/things/abc123XYZ-demo-circuit');
+    assert.equal(tinkercad?.provider, 'tinkercad');
+    assert.equal(tinkercad?.embedUrl, 'https://www.tinkercad.com/embed/abc123XYZ-demo-circuit');
+    assert.equal(tinkercad?.isEmbeddable, true);
+
+    const cv = parseEmbedUrl('https://circuitverse.org/simulator/embed/98765');
+    assert.equal(cv?.provider, 'circuitverse');
+    assert.equal(cv?.isEmbeddable, true);
+
+    const vercel = parseEmbedUrl('https://study-tracker-pro.vercel.app');
+    assert.equal(vercel?.provider, 'web_demo');
+    assert.equal(vercel?.isEmbeddable, true);
+  });
+
+  it('rejects raw iframe HTML strings and non-HTTPS schemes', () => {
+    assert.equal(parseEmbedUrl('<iframe src="https://wokwi.com/projects/123"></iframe>'), null);
+    assert.equal(parseEmbedUrl('javascript:alert(1)'), null);
+    assert.equal(parseEmbedUrl('http://wokwi.com/projects/123'), null);
+  });
+
+  it('marks unknown https domains as non-embeddable external links', () => {
+    const ext = parseEmbedUrl('https://example.org/project-demo');
+    assert.equal(ext?.provider, 'external');
+    assert.equal(ext?.isEmbeddable, false);
+    assert.equal(ext?.embedUrl, null);
   });
 });

@@ -7,37 +7,19 @@ import {
   Download,
   ExternalLink,
   FileText,
-  Monitor,
-  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import { Badge, Button, Card } from '../ui';
 import type { EngineBlockConfig } from '../../config/project-engine.ts';
 import { isValidHttpUrl } from '../../lib/validation.ts';
+import { InteractiveEmbedViewer } from './InteractiveEmbedViewer';
 
 interface BlockDetailViewProps {
   blocks: EngineBlockConfig[];
   values: Record<string, unknown>;
 }
 
-function toSafeEmbedUrl(rawUrl: string): string | null {
-  if (!isValidHttpUrl(rawUrl)) return null;
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.hostname.includes('youtube.com') && parsed.searchParams.get('v')) {
-      return `https://www.youtube.com/embed/${parsed.searchParams.get('v')}`;
-    }
-    if (parsed.hostname === 'youtu.be' && parsed.pathname.length > 1) {
-      return `https://www.youtube.com/embed/${parsed.pathname.slice(1)}`;
-    }
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
 export function BlockDetailView({ blocks, values }: BlockDetailViewProps) {
-  const [embedViewport, setEmbedViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -203,57 +185,14 @@ export function BlockDetailView({ blocks, values }: BlockDetailViewProps) {
 
         if (block.type === 'embed_viewer' && typeof val === 'object') {
           const obj = val as { mode?: string; url?: string };
-          const safeUrl = obj.url ? toSafeEmbedUrl(obj.url) : null;
-          if (!safeUrl || !obj.url) return null;
-          const isWebsiteMode = !obj.mode || obj.mode === 'desktop' || obj.mode === 'mobile';
+          if (!obj.url?.trim()) return null;
           return (
-            <Card key={block.id} padding="lg" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-semibold text-foreground">{block.label}</h3>
-                  <Badge variant="neutral" className="capitalize">{obj.mode ?? 'embed'}</Badge>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {isWebsiteMode && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant={embedViewport === 'desktop' ? 'primary' : 'outline'}
-                        leftIcon={<Monitor className="h-3.5 w-3.5" />}
-                        onClick={() => setEmbedViewport('desktop')}
-                      >
-                        Desktop
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={embedViewport === 'mobile' ? 'primary' : 'outline'}
-                        leftIcon={<Smartphone className="h-3.5 w-3.5" />}
-                        onClick={() => setEmbedViewport('mobile')}
-                      >
-                        Mobile
-                      </Button>
-                    </>
-                  )}
-                  <a href={obj.url} target="_blank" rel="noopener noreferrer">
-                    <Button size="sm" variant="outline" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
-                      Open in New Tab
-                    </Button>
-                  </a>
-                </div>
-              </div>
-              <div className="flex justify-center rounded-xl border border-border bg-surface-subtle p-4">
-                <iframe
-                  title={block.label}
-                  src={safeUrl}
-                  sandbox="allow-scripts allow-same-origin allow-popups"
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                  className={`h-80 rounded-lg border border-border bg-white transition-all ${
-                    isWebsiteMode && embedViewport === 'mobile' ? 'w-80' : 'w-full'
-                  }`}
-                />
-              </div>
-            </Card>
+            <InteractiveEmbedViewer
+              key={block.id}
+              url={obj.url}
+              title={block.label}
+              modeHint={obj.mode}
+            />
           );
         }
 

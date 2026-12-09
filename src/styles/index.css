@@ -75,7 +75,7 @@
 }
 
 .animate-netlist-marquee {
-  animation: netlist-marquee-rtl 40s linear infinite;
+  animation: netlist-marquee-rtl 42s linear infinite;
   will-change: transform;
 }
 

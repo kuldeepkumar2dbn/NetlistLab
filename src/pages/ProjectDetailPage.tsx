@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { BlockDetailView } from '../components/engine/BlockDetailView';
+import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectCommunitySection } from '../components/project/ProjectCommunitySection';
 import { ProjectDetailTabs } from '../components/project/ProjectDetailTabs';
@@ -113,8 +114,22 @@ export function ProjectDetailPage() {
     ? (project.block_values.build_timeline as Array<{ version: string; date: string; notes: string }>)
     : [];
 
+  const hasBlockEmbed = Boolean(
+    (project.block_values?.live_preview_embed as { url?: string } | undefined)?.url ||
+      (project.block_values?.simulator_embed as { url?: string } | undefined)?.url,
+  );
+  const topInteractiveUrl =
+    meta?.interactiveEmbed?.originalUrl ?? (!hasBlockEmbed ? safeLiveUrl : null);
+
   const overviewContent = (
     <>
+      {topInteractiveUrl && !hasBlockEmbed && (
+        <InteractiveEmbedViewer
+          url={topInteractiveUrl}
+          title="Interactive Simulation / Live Preview"
+        />
+      )}
+
       <Card padding="lg">
         <h2 className="text-xl font-semibold text-foreground">Overview</h2>
         <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground-secondary">

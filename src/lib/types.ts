@@ -124,5 +124,13 @@ export interface PublicProject {
     coBuilders?: Array<{ name: string; role: string }>;
     remixedFrom?: string;
     replicationCount?: number;
+    interactiveEmbed?: {
+      provider: string;
+      label: string;
+      originalUrl: string;
+      embedUrl: string | null;
+      thumbnailUrl: string | null;
+      isEmbeddable: boolean;
+    };
   };
 }

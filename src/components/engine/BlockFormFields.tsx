@@ -1,6 +1,7 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Input, Select, Textarea } from '../ui';
 import type { EngineBlockConfig } from '../../config/project-engine.ts';
+import { parseEmbedUrl } from '../../lib/embed-parser';
 
 interface BlockFormFieldsProps {
   blocks: EngineBlockConfig[];
@@ -177,26 +178,42 @@ export function BlockFormFields({ blocks, values, errors, onChange }: BlockFormF
                   ? (val as { mode?: string; url?: string })
                   : { mode: block.embedModes?.[0] ?? 'desktop', url: '' };
               const modes = block.embedModes ?? ['desktop', 'mobile'];
+              const detected = obj.url ? parseEmbedUrl(obj.url) : null;
               return (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <Select
-                    label="Preview Mode"
-                    value={obj.mode ?? modes[0]}
-                    onChange={(e) => onChange(block.id, { ...obj, mode: e.target.value })}
-                    options={modes.map((m) => ({
-                      value: m,
-                      label: m.charAt(0).toUpperCase() + m.slice(1),
-                    }))}
-                  />
-                  <div className="sm:col-span-2">
-                    <Input
-                      label="Embed / Live URL"
-                      type="url"
-                      placeholder="https://..."
-                      value={obj.url ?? ''}
-                      onChange={(e) => onChange(block.id, { ...obj, url: e.target.value })}
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <Select
+                      label="Preview Mode"
+                      value={obj.mode ?? modes[0]}
+                      onChange={(e) => onChange(block.id, { ...obj, mode: e.target.value })}
+                      options={modes.map((m) => ({
+                        value: m,
+                        label: m.charAt(0).toUpperCase() + m.slice(1),
+                      }))}
                     />
+                    <div className="sm:col-span-2">
+                      <Input
+                        label="Embed / Live URL"
+                        type="url"
+                        placeholder="https://wokwi.com/projects/... or https://..."
+                        value={obj.url ?? ''}
+                        onChange={(e) => onChange(block.id, { ...obj, url: e.target.value })}
+                      />
+                    </div>
                   </div>
+                  {detected && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <Badge variant={detected.isEmbeddable ? 'success' : 'neutral'}>
+                        <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
+                        {detected.label} Detected
+                      </Badge>
+                      {(detected.provider === 'wokwi' || detected.provider === 'tinkercad') && (
+                        <span className="text-muted">
+                          Make sure your Wokwi/Tinkercad project is set to Public so visitors can run it.
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })()}

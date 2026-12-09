@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { AiAssistantPanel } from '../components/ai/AiAssistantPanel';
 import { BlockDetailView } from '../components/engine/BlockDetailView';
 import { BlockFormFields } from '../components/engine/BlockFormFields';
+import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
 import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
 import {
   BUDGET_OPTIONS,
@@ -31,6 +32,7 @@ import {
   validateEngineBlocks,
 } from '../features/engine/schemaBuilder';
 import { getCategories } from '../features/projects/projectService';
+import { parseEmbedUrl } from '../lib/embed-parser';
 import { supabase } from '../lib/supabase';
 import { DifficultyLevel } from '../lib/types';
 import { isValidHttpUrl, optionalSafeHttpUrlSchema } from '../lib/validation';
@@ -95,6 +97,9 @@ export function SubmitProjectPage() {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
+  const [embedPreviewOpen, setEmbedPreviewOpen] = useState(false);
+
+  const detectedEmbed = useMemo(() => parseEmbedUrl(liveUrl), [liveUrl]);
 
   // Initialize default block values whenever selected engine category changes
   useEffect(() => {
@@ -233,7 +238,10 @@ export function SubmitProjectPage() {
         status,
         fieldValues: {
           ...blockValues,
-          universal_metadata: metaParsed.data,
+          universal_metadata: {
+            ...metaParsed.data,
+            interactiveEmbed: detectedEmbed ?? undefined,
+          },
           cover_image_url: commonParsed.data!.coverImageUrl,
         },
         steps: steps
@@ -412,15 +420,48 @@ export function SubmitProjectPage() {
                     placeholder="https://.../cover.png"
                     error={errors.coverImageUrl}
                   />
-                  <Input
-                    label="Live Demo URL"
-                    name="liveUrl"
-                    type="url"
-                    value={liveUrl}
-                    onChange={(e) => setLiveUrl(e.target.value)}
-                    placeholder="https://your-demo.com"
-                    error={errors.liveUrl}
-                  />
+                  <div className="space-y-2">
+                    <Input
+                      label="Simulator or Live Demo URL (Optional)"
+                      name="liveUrl"
+                      type="url"
+                      value={liveUrl}
+                      onChange={(e) => setLiveUrl(e.target.value)}
+                      placeholder="https://wokwi.com/projects/... or https://your-demo.vercel.app"
+                      helperText="Paste a public Wokwi, Tinkercad Circuits, CircuitVerse, or live website link."
+                      error={errors.liveUrl}
+                    />
+                    {detectedEmbed && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <Badge variant={detectedEmbed.isEmbeddable ? 'success' : 'neutral'}>
+                            <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
+                            {detectedEmbed.label} Detected
+                          </Badge>
+                          <button
+                            type="button"
+                            onClick={() => setEmbedPreviewOpen((prev) => !prev)}
+                            className="font-medium text-primary hover:underline"
+                          >
+                            {embedPreviewOpen ? 'Hide Preview' : 'Preview Embed'}
+                          </button>
+                        </div>
+                        {(detectedEmbed.provider === 'wokwi' ||
+                          detectedEmbed.provider === 'tinkercad') && (
+                          <p className="text-[11px] text-muted">
+                            Make sure your Wokwi/Tinkercad project is set to Public so visitors can run it.
+                          </p>
+                        )}
+                        {embedPreviewOpen && (
+                          <InteractiveEmbedViewer
+                            url={liveUrl}
+                            title="Live Embed Preview"
+                            defaultRunning
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <Input
                     label="Source Repository URL"
                     name="repoUrl"
