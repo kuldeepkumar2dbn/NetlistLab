@@ -1,7 +1,25 @@
 import { z } from 'zod';
 import type { EngineBlockConfig } from '../../config/project-engine.ts';
-import type { ProjectTypeField } from '../../lib/types.ts';
+import type { BomItem, ProjectTypeField } from '../../lib/types.ts';
 import { isValidHttpUrl } from '../../lib/validation.ts';
+
+export function sanitizeBomRows(rows: BomItem[]): BomItem[] {
+  return rows
+    .filter(
+      (r) =>
+        r.name.trim().length > 0 ||
+        (r.specs ?? '').trim().length > 0 ||
+        (r.price ?? '').trim().length > 0 ||
+        (r.link ?? '').trim().length > 0,
+    )
+    .map((r) => ({
+      name: r.name.trim(),
+      specs: (r.specs ?? '').trim(),
+      qty: (r.qty ?? '1').trim() || '1',
+      price: (r.price ?? '').trim(),
+      link: (r.link ?? '').trim(),
+    }));
+}
 
 export type DynamicFieldValue =
   | string

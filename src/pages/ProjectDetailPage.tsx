@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import { BlockDetailView } from '../components/engine/BlockDetailView';
+import { BomTableCard } from '../components/engine/BomTableCard';
 import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectCommunitySection } from '../components/project/ProjectCommunitySection';
@@ -137,7 +138,11 @@ export function ProjectDetailPage() {
         </p>
       </Card>
 
-      <ProjectMediaGallery items={galleryItems} />
+      {meta?.bom && meta.bom.length > 0 && !project.block_values?.bom_table && (
+        <BomTableCard items={meta.bom} />
+      )}
+
+      <ProjectMediaGallery items={galleryItems} gallery={meta?.mediaGallery} />
 
       {engineSchema && project.block_values ? (
         <BlockDetailView blocks={engineSchema.blocks} values={project.block_values} />

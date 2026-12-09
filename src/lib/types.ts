@@ -91,6 +91,27 @@ export interface ProjectFieldSectionItem {
   value: string | string[] | Array<{ key: string; value: string }> | boolean | number;
 }
 
+export interface BomItem {
+  name: string;
+  specs?: string;
+  qty: string;
+  price?: string;
+  link?: string;
+}
+
+export type ProjectMediaCategory =
+  | 'wiring_circuit'
+  | 'hardware_build'
+  | 'screenshot'
+  | 'other';
+
+export interface ProjectMediaItem {
+  id: string;
+  url: string;
+  category: ProjectMediaCategory;
+  caption?: string;
+}
+
 export interface PublicProject {
   id: string;
   slug: string;
@@ -132,5 +153,7 @@ export interface PublicProject {
       thumbnailUrl: string | null;
       isEmbeddable: boolean;
     };
+    bom?: BomItem[];
+    mediaGallery?: ProjectMediaItem[];
   };
 }

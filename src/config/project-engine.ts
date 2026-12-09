@@ -151,7 +151,6 @@ export const CATEGORY_ENGINE_SCHEMAS: Record<string, CategoryEngineSchema> = {
         type: 'structured_table',
         label: 'Bill of Materials (BOM)',
         description: 'List every component with quantity and estimated price for automatic total calculation.',
-        required: true,
         sumColumnKey: 'price',
         sumLabel: 'Estimated Total Cost',
         columns: [

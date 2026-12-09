@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, Save } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton, Textarea } from '../components/ui';
+import { OptionalBomBuilder } from '../components/engine/OptionalBomBuilder';
 import { useAuth } from '../features/auth/useAuth';
 import { DynamicFormRenderer } from '../features/engine/DynamicFormRenderer';
 import { fetchFieldsForProjectType } from '../features/engine/fieldConfigs';
@@ -10,10 +11,11 @@ import {
   DynamicFieldValue,
   DynamicValuesMap,
   getDefaultValueForField,
+  sanitizeBomRows,
 } from '../features/engine/schemaBuilder';
 import { getCategories, getProjectTypes } from '../features/projects/projectService';
 import { supabase } from '../lib/supabase';
-import { DifficultyLevel, ProjectTypeField } from '../lib/types';
+import { BomItem, DifficultyLevel, ProjectTypeField } from '../lib/types';
 
 interface EditableProjectRow {
   id: string;
@@ -48,6 +50,7 @@ export function EditProjectPage() {
   const [liveUrl, setLiveUrl] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
   const [dynamicValues, setDynamicValues] = useState<DynamicValuesMap>({});
+  const [bomRows, setBomRows] = useState<BomItem[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusSuccess, setStatusSuccess] = useState<string | null>(null);
@@ -102,7 +105,21 @@ export function EditProjectPage() {
               const val =
                 pfv.value_json ?? pfv.value_boolean ?? pfv.value_number ?? pfv.value_text ?? '';
               defaults[matched.field_key] = val as DynamicFieldValue;
+              if (matched.field_key === 'bom_table' && Array.isArray(val)) {
+                setBomRows(val as BomItem[]);
+              }
             }
+          }
+          try {
+            const localBom = localStorage.getItem(`netlistlab_bom_${row.id}`);
+            if (localBom) {
+              const parsedBom = JSON.parse(localBom) as BomItem[];
+              if (Array.isArray(parsedBom) && parsedBom.length > 0) {
+                setBomRows(parsedBom);
+              }
+            }
+          } catch {
+            // Ignore storage errors
           }
           setDynamicValues(defaults);
         }
@@ -188,6 +205,27 @@ export function EditProjectPage() {
       .eq('id', project.id)
       .eq('author_id', user!.id);
 
+    const cleanedBom = sanitizeBomRows(bomRows);
+    try {
+      localStorage.setItem(`netlistlab_bom_${project.id}`, JSON.stringify(cleanedBom));
+    } catch {
+      // Ignore storage errors
+    }
+
+    const bomField = fields.find((f) => f.field_key === 'bom_table');
+    if (bomField) {
+      await supabase
+        .from('project_field_values')
+        .upsert(
+          {
+            project_id: project.id,
+            field_id: bomField.id,
+            value_json: cleanedBom,
+          },
+          { onConflict: 'project_id,field_id' },
+        );
+    }
+
     setSaving(false);
 
     if (error) {
@@ -264,6 +302,8 @@ export function EditProjectPage() {
           errors={errors}
           onChange={(k, v) => setDynamicValues((prev) => ({ ...prev, [k]: v }))}
         />
+
+        <OptionalBomBuilder rows={bomRows} onChange={setBomRows} />
 
         <div className="flex justify-end">
           <Button type="submit" isLoading={saving} leftIcon={<Save className="h-4 w-4" />}>

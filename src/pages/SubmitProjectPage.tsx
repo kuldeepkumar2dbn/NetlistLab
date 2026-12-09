@@ -14,7 +14,10 @@ import { z } from 'zod';
 import { AiAssistantPanel } from '../components/ai/AiAssistantPanel';
 import { BlockDetailView } from '../components/engine/BlockDetailView';
 import { BlockFormFields } from '../components/engine/BlockFormFields';
+import { CoverImageUploader } from '../components/engine/CoverImageUploader';
 import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
+import { OptionalBomBuilder } from '../components/engine/OptionalBomBuilder';
+import { ProjectMediaUploader } from '../components/engine/ProjectMediaUploader';
 import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
 import {
   BUDGET_OPTIONS,
@@ -28,13 +31,15 @@ import {
 import { aiService } from '../features/ai/aiService';
 import { useAuth } from '../features/auth/useAuth';
 import {
+  sanitizeBomRows,
   universalMetadataSchema,
   validateEngineBlocks,
 } from '../features/engine/schemaBuilder';
 import { getCategories } from '../features/projects/projectService';
 import { parseEmbedUrl } from '../lib/embed-parser';
+import { isValidImageSrc } from '../lib/image-upload';
 import { supabase } from '../lib/supabase';
-import { DifficultyLevel } from '../lib/types';
+import { BomItem, DifficultyLevel, ProjectMediaItem } from '../lib/types';
 import { isValidHttpUrl, optionalSafeHttpUrlSchema } from '../lib/validation';
 
 const commonSchema = z.object({
@@ -42,7 +47,12 @@ const commonSchema = z.object({
   summary: z.string().trim().min(20, 'Summary must be at least 20 characters.').max(300),
   description: z.string().trim().min(20, 'Description must be at least 20 characters.'),
   categoryId: z.string().min(1, 'Please select a category.'),
-  coverImageUrl: optionalSafeHttpUrlSchema,
+  coverImageUrl: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || isValidImageSrc(val), {
+      message: 'Cover image must be a valid URL or uploaded image.',
+    }),
   liveUrl: optionalSafeHttpUrlSchema,
   repoUrl: optionalSafeHttpUrlSchema,
 });
@@ -88,6 +98,8 @@ export function SubmitProjectPage() {
 
   // Dynamic category blocks & steps
   const [blockValues, setBlockValues] = useState<Record<string, unknown>>({});
+  const [bomRows, setBomRows] = useState<BomItem[]>([]);
+  const [mediaGallery, setMediaGallery] = useState<ProjectMediaItem[]>([]);
   const [steps, setSteps] = useState<Array<{ title: string; content: string }>>([
     { title: '', content: '' },
   ]);
@@ -238,9 +250,12 @@ export function SubmitProjectPage() {
         status,
         fieldValues: {
           ...blockValues,
+          bom_table: sanitizeBomRows(bomRows),
           universal_metadata: {
             ...metaParsed.data,
             interactiveEmbed: detectedEmbed ?? undefined,
+            bom: sanitizeBomRows(bomRows),
+            mediaGallery,
           },
           cover_image_url: commonParsed.data!.coverImageUrl,
         },
@@ -410,16 +425,15 @@ export function SubmitProjectPage() {
                   error={errors.description}
                 />
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <Input
-                    label="Cover Image URL"
-                    name="coverImageUrl"
-                    type="url"
-                    value={coverImageUrl}
-                    onChange={(e) => setCoverImageUrl(e.target.value)}
-                    placeholder="https://.../cover.png"
-                    error={errors.coverImageUrl}
-                  />
+                <CoverImageUploader
+                  value={coverImageUrl}
+                  onChange={setCoverImageUrl}
+                  userId={user?.id}
+                  suggestedThumbnailUrl={detectedEmbed?.thumbnailUrl}
+                  error={errors.coverImageUrl}
+                />
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Input
                       label="Simulator or Live Demo URL (Optional)"
@@ -640,10 +654,33 @@ export function SubmitProjectPage() {
 
               {/* Dynamic Category Blocks */}
               <BlockFormFields
-                blocks={activeSchema.blocks}
+                blocks={activeSchema.blocks.filter((b) => b.id !== 'bom_table')}
                 values={blockValues}
                 errors={errors}
                 onChange={handleBlockChange}
+              />
+
+              {/* Optional Collapsible BOM Builder */}
+              <OptionalBomBuilder
+                rows={bomRows}
+                onChange={(nextRows) => {
+                  setBomRows(nextRows);
+                  handleBlockChange('bom_table', sanitizeBomRows(nextRows));
+                }}
+                autoExpand={
+                  selectedSchemaSlug === 'arduino-rpi-mcu' ||
+                  selectedSchemaSlug === 'robotics' ||
+                  categoryId === 'cat-eng' ||
+                  categoryId === 'cat-robotics'
+                }
+                error={errors.bom_table}
+              />
+
+              {/* Categorized Media Gallery Uploader */}
+              <ProjectMediaUploader
+                items={mediaGallery}
+                onChange={setMediaGallery}
+                userId={user?.id}
               />
 
               {/* Build Steps */}

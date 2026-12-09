@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card } from '../ui';
 import type { EngineBlockConfig } from '../../config/project-engine.ts';
+import type { BomItem } from '../../lib/types.ts';
 import { isValidHttpUrl } from '../../lib/validation.ts';
+import { BomTableCard } from './BomTableCard';
 import { InteractiveEmbedViewer } from './InteractiveEmbedViewer';
 
 interface BlockDetailViewProps {
@@ -89,6 +91,16 @@ export function BlockDetailView({ blocks, values }: BlockDetailViewProps) {
                 </table>
               </div>
             </Card>
+          );
+        }
+
+        if (block.id === 'bom_table' && Array.isArray(val)) {
+          return (
+            <BomTableCard
+              key={block.id}
+              items={val as BomItem[]}
+              title={block.label}
+            />
           );
         }
 
