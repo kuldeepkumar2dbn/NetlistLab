@@ -9,6 +9,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { Badge, Button, Card } from '../ui';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 import { parseEmbedUrl, type ParsedEmbedInfo } from '../../lib/embed-parser';
 
 interface InteractiveEmbedViewerProps {
@@ -140,9 +141,10 @@ export function InteractiveEmbedViewer({
       ) : !isRunning ? (
         <div className="relative flex aspect-video min-h-[320px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 text-center dark:border-zinc-800">
           {parsed.thumbnailUrl && (
-            <img
+            <SafeThumbnail
               src={parsed.thumbnailUrl}
               alt={`${parsed.label} preview`}
+              categoryHint={parsed.provider}
               className="absolute inset-0 h-full w-full object-cover opacity-35"
             />
           )}

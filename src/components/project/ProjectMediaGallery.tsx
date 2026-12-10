@@ -9,6 +9,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { Badge, Card } from '../ui';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 import type { ProjectMediaCategory, ProjectMediaItem } from '../../lib/types';
 
 interface LegacyMediaItem {
@@ -151,9 +152,10 @@ export function ProjectMediaGallery({ items, gallery = [] }: ProjectMediaGallery
               className="group relative overflow-hidden rounded-xl border border-border bg-surface-subtle text-left transition-all hover:border-primary/40"
             >
               <div className="relative aspect-video w-full overflow-hidden">
-                <img
+                <SafeThumbnail
                   src={media.url}
                   alt={media.caption || CATEGORY_LABELS[media.category]}
+                  categoryHint={media.category}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                   loading="lazy"
                 />
