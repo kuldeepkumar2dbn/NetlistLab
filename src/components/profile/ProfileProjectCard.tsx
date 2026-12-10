@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Badge, Button, Card, Modal } from '../ui';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 import { PublicProject } from '../../lib/types';
 
 interface ProfileProjectCardProps {
@@ -69,7 +70,7 @@ export function ProfileProjectCard({
     <>
       <Card
         padding="none"
-        className="group relative flex flex-col overflow-hidden transition-all hover:border-primary/40 hover:shadow-md dark:border-zinc-800 dark:hover:border-zinc-700"
+        className="group relative flex flex-col overflow-hidden transition-all hover:border-primary/40 hover:shadow-md"
       >
         {/* Owner-only ⋮ dropdown menu */}
         {showOwnerActions && (
@@ -86,13 +87,13 @@ export function ProfileProjectCard({
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={`Actions for ${project.title}`}
               aria-expanded={menuOpen}
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/80 bg-card/90 text-foreground-secondary shadow-sm backdrop-blur-sm transition-colors hover:bg-surface-subtle hover:text-foreground dark:border-zinc-700 dark:bg-zinc-900/90"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/80 bg-card/90 text-foreground-secondary shadow-sm backdrop-blur-sm transition-colors hover:bg-surface-subtle hover:text-foreground"
             >
               <MoreVertical className="h-4 w-4" aria-hidden="true" />
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 rounded-lg border border-border bg-card p-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="absolute right-0 mt-1.5 w-48 rounded-lg border border-border bg-card p-1 shadow-lg">
                 <button
                   type="button"
                   onClick={() => {
@@ -163,20 +164,13 @@ export function ProfileProjectCard({
 
         <Link to={`/projects/${project.slug}`} className="flex flex-1 flex-col">
           {/* Cover Image */}
-          <div className="aspect-[16/9] w-full overflow-hidden bg-surface-subtle">
-            {project.thumbnail_url ? (
-              <img
-                src={project.thumbnail_url}
-                alt={project.title}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 px-4 text-center dark:from-zinc-900 dark:to-zinc-800">
-                <span className="font-mono text-xs font-medium text-muted">
-                  {project.category.name}
-                </span>
-              </div>
-            )}
+          <div className="aspect-video w-full overflow-hidden border-b border-border bg-surface-subtle">
+            <SafeThumbnail
+              src={project.thumbnail_url}
+              alt={project.title}
+              categoryHint={project.category.slug}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
           </div>
 
           {/* Card Content */}
@@ -198,14 +192,14 @@ export function ProfileProjectCard({
               {visibleTechs.map((tech) => (
                 <span
                   key={tech}
-                  className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-foreground-secondary dark:bg-zinc-900"
+                  className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-foreground-secondary"
                 >
                   {tech}
                 </span>
               ))}
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted dark:border-zinc-800">
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted">
               <span className="inline-flex items-center gap-1">
                 <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                 {project.rating_avg.toFixed(1)} ({project.rating_count})

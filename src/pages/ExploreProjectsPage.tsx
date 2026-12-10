@@ -111,16 +111,16 @@ export function ExploreProjectsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center dark:border-zinc-800">
+      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
             Explore NetlistLab
           </h1>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-xs text-muted">
             Search and filter published builds across hardware, software, web apps, robotics, and AI.
           </p>
         </div>
-        <div className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 font-mono text-xs text-muted dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="inline-flex h-9 items-center rounded-lg border border-border bg-card px-3 font-mono text-xs text-muted">
           Showing <span className="mx-1 font-semibold text-foreground">{result.items.length}</span> of{' '}
           <span className="ml-1 font-semibold text-foreground">{result.total}</span>
         </div>
@@ -129,7 +129,7 @@ export function ExploreProjectsPage() {
       {/* Collapsible Sticky Multi-Facet Filter Bar */}
       <Card
         padding="md"
-        className="mt-3 bg-card/95 backdrop-blur-md dark:bg-zinc-950/95 lg:sticky lg:top-20 lg:z-30"
+        className="mt-3 bg-card/95 backdrop-blur-md lg:sticky lg:top-20 lg:z-30"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button

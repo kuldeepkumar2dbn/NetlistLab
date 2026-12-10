@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Clock, Copy, Newspaper, Search, X } from 'lucide-react';
 import { NewsNoticeAdBanner } from '../components/news/NewsNoticeAdBanner';
 import { Badge, Button, Card, EmptyState, Input } from '../components/ui';
+import { SafeThumbnail } from '../components/ui/SafeThumbnail';
 import {
   NEWS_ARTICLES,
   NEWS_CATEGORIES,
@@ -63,7 +64,7 @@ export function NewsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
       {/* Compact Single-Row Header */}
-      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center dark:border-zinc-800">
+      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
@@ -74,7 +75,7 @@ export function NewsPage() {
               <span>Briefs</span>
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-xs text-muted">
             Curated hardware, AI, robotics, and developer updates in brief.
           </p>
         </div>
@@ -108,7 +109,7 @@ export function NewsPage() {
             className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
               category === cat
                 ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border bg-card text-foreground-secondary hover:bg-surface-subtle hover:text-foreground dark:border-zinc-800 dark:bg-zinc-950'
+                : 'border-border bg-card text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
             }`}
           >
             {cat}
@@ -147,12 +148,13 @@ export function NewsPage() {
             >
               <Card
                 padding="none"
-                className="flex h-full flex-col overflow-hidden transition-all hover:border-primary/40 hover:shadow-md dark:border-zinc-800 dark:bg-[#111113] dark:hover:border-zinc-700"
+                className="flex h-full flex-col overflow-hidden transition-all hover:border-primary/40 hover:shadow-md"
               >
-                <div className="aspect-[16/9] w-full overflow-hidden bg-zinc-950">
-                  <img
+                <div className="aspect-video w-full overflow-hidden bg-zinc-950">
+                  <SafeThumbnail
                     src={article.coverImage}
                     alt={article.title}
+                    categoryHint={article.category}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                   />
@@ -181,11 +183,11 @@ export function NewsPage() {
                     {article.summary}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-3 dark:border-zinc-800">
+                  <div className="mt-4 flex flex-wrap gap-1.5 border-t border-border pt-3">
                     {article.tags.slice(0, 4).map((tag) => (
                       <span
                         key={tag}
-                        className="rounded border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-foreground-secondary dark:border-zinc-800 dark:bg-zinc-900"
+                        className="rounded border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-foreground-secondary"
                       >
                         {tag}
                       </span>
@@ -208,10 +210,10 @@ export function NewsPage() {
           onClick={() => navigate('/news')}
         >
           <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111113]"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur-md dark:border-zinc-800 dark:bg-[#111113]/95">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={CATEGORY_BADGE_VARIANT[selectedArticle.category]}>
                   {selectedArticle.category}
@@ -232,10 +234,11 @@ export function NewsPage() {
             </div>
 
             <div className="space-y-6 p-6">
-              <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-border bg-zinc-950 dark:border-zinc-800">
-                <img
+              <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-zinc-950">
+                <SafeThumbnail
                   src={selectedArticle.coverImage}
                   alt={selectedArticle.title}
+                  categoryHint={selectedArticle.category}
                   className="h-full w-full object-cover"
                 />
               </div>
@@ -253,7 +256,7 @@ export function NewsPage() {
                 </p>
               </div>
 
-              <div className="space-y-2.5 rounded-xl border border-border bg-surface-subtle/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/60">
+              <div className="space-y-2.5 rounded-xl border border-border bg-surface-subtle/50 p-4">
                 <p className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
                   Key Takeaways
                 </p>
@@ -264,13 +267,13 @@ export function NewsPage() {
                 </ul>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 dark:border-zinc-800">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
                 <div className="flex flex-wrap gap-1.5">
                   {selectedArticle.tags.map((tag) => (
                     <Link
                       key={tag}
                       to={`/explore?tech=${encodeURIComponent(tag)}`}
-                      className="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-primary dark:border-zinc-800 dark:bg-zinc-900"
+                      className="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-primary"
                     >
                       #{tag}
                     </Link>

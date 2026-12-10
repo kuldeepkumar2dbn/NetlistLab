@@ -232,6 +232,11 @@ export function ProjectDetailPage() {
               )}
               {meta?.estimatedBudget && <Badge variant="neutral">{meta.estimatedBudget}</Badge>}
               {meta?.isOpenSource && <Badge variant="success">Open Source</Badge>}
+              {project.isCurated && (
+                <Badge variant="primary" className="font-mono text-[11px]">
+                  Curated Open Source
+                </Badge>
+              )}
               {meta?.feedbackFocus && <Badge variant="neutral">{meta.feedbackFocus}</Badge>}
             </div>
 
@@ -243,6 +248,26 @@ export function ProjectDetailPage() {
                 {project.summary}
               </p>
             </div>
+
+            {project.isCurated && (project.originalAuthor || project.sourceRepoUrl) && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground-secondary">
+                <span className="font-semibold text-foreground">Curated Open Source</span>
+                {project.originalAuthor && (
+                  <span>· Credited to {project.originalAuthor}</span>
+                )}
+                {project.sourceRepoUrl && isValidHttpUrl(project.sourceRepoUrl) && (
+                  <a
+                    href={project.sourceRepoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  >
+                    <span>View Original Source</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
 
             {meta?.remixedFrom && (
               <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs text-foreground-secondary">

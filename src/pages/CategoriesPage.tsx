@@ -9,7 +9,7 @@ export function CategoriesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-      <div className="mb-4 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center dark:border-zinc-800">
+      <div className="mb-4 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
@@ -19,13 +19,13 @@ export function CategoriesPage() {
               {categories.length} Disciplines
             </Badge>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-0.5 text-xs text-muted">
             Explore engineering and software builds organized by discipline.
           </p>
         </div>
         <Link
           to="/explore"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground dark:border-zinc-800 dark:bg-zinc-950"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground"
         >
           <span>Explore All</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

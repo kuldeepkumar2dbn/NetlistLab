@@ -6,7 +6,7 @@ const STORAGE_KEY = 'project-showcase-theme';
 function getStoredTheme(): ThemePreference {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'system') {
+    if (raw === 'light' || raw === 'dark' || raw === 'cobalt' || raw === 'system') {
       return raw;
     }
   } catch {
@@ -15,7 +15,7 @@ function getStoredTheme(): ThemePreference {
   return 'system';
 }
 
-function getSystemTheme(): ResolvedTheme {
+function getSystemTheme(): 'light' | 'dark' {
   if (typeof window !== 'undefined' && window.matchMedia) {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
@@ -24,16 +24,23 @@ function getSystemTheme(): ResolvedTheme {
 
 function applyThemeClass(resolved: ResolvedTheme) {
   const root = document.documentElement;
-  if (resolved === 'dark') {
+  root.classList.remove('dark', 'cobalt');
+  root.removeAttribute('data-theme');
+
+  if (resolved === 'cobalt') {
+    root.classList.add('dark', 'cobalt');
+    root.setAttribute('data-theme', 'cobalt');
+  } else if (resolved === 'dark') {
     root.classList.add('dark');
+    root.setAttribute('data-theme', 'dark');
   } else {
-    root.classList.remove('dark');
+    root.setAttribute('data-theme', 'light');
   }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(getStoredTheme);
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(getSystemTheme);
 
   const resolvedTheme: ResolvedTheme = theme === 'system' ? systemTheme : theme;
 

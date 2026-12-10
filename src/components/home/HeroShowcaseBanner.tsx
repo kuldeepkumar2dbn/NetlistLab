@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BannerSlideType, FEATURED_BANNERS } from '../../config/featured-banners';
 import { Badge, Button } from '../ui';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 
 const badgeVariantByType: Record<BannerSlideType, 'primary' | 'success' | 'warning' | 'neutral'> = {
   trending: 'primary',
@@ -44,16 +45,17 @@ export function HeroShowcaseBanner() {
             aria-hidden={isDuplicate}
             className="w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]"
           >
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-[#111113] dark:hover:border-zinc-700 lg:h-[215px] lg:flex-row lg:items-stretch">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[215px] lg:flex-row lg:items-stretch">
               {/* Left Column (44% desktop, top on mobile): Crisp Visual */}
               <Link
                 to={slide.ctaLink}
                 tabIndex={isDuplicate ? -1 : undefined}
                 className="group relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-zinc-950 lg:aspect-auto lg:h-full lg:w-[44%]"
               >
-                <img
+                <SafeThumbnail
                   src={slide.imageUrl}
                   alt={isDuplicate ? '' : slide.title}
+                  categoryHint={slide.type}
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <div className="absolute left-2.5 top-2.5 rounded-md border border-zinc-700/80 bg-zinc-950/85 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-200 backdrop-blur-sm">
@@ -69,13 +71,13 @@ export function HeroShowcaseBanner() {
                     <Link
                       to={`/profile/${slide.authorUsername}`}
                       tabIndex={isDuplicate ? -1 : undefined}
-                      className="font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                      className="font-mono text-[11px] text-muted transition-colors hover:text-foreground"
                     >
                       @{slide.authorUsername}
                     </Link>
                   </div>
 
-                  <h2 className="line-clamp-1 text-lg font-bold leading-snug tracking-tight text-zinc-900 dark:text-zinc-50 md:text-xl">
+                  <h2 className="line-clamp-1 text-lg font-bold leading-snug tracking-tight text-foreground md:text-xl">
                     <Link
                       to={slide.ctaLink}
                       tabIndex={isDuplicate ? -1 : undefined}
@@ -85,17 +87,17 @@ export function HeroShowcaseBanner() {
                     </Link>
                   </h2>
 
-                  <p className="line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400 md:text-sm">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-foreground-secondary md:text-sm">
                     {slide.summary}
                   </p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-zinc-200 pt-2.5 dark:border-zinc-800">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5">
                   <div className="flex flex-wrap gap-1 overflow-hidden">
                     {slide.tags.slice(0, 3).map((tag) => (
                       <span
                         key={tag}
-                        className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                        className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground-secondary"
                       >
                         {tag}
                       </span>

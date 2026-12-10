@@ -44,14 +44,14 @@ export function OptionalBomBuilder({
 
   if (!expanded) {
     return (
-      <Card padding="md" className="dark:border-zinc-800 dark:bg-[#111113]">
+      <Card padding="md">
         <button
           type="button"
           onClick={handleExpand}
           className="flex w-full items-center justify-between gap-3 text-left"
         >
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-subtle text-primary dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-subtle text-primary">
               <Plus className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
@@ -79,7 +79,7 @@ export function OptionalBomBuilder({
   const displayRows = rows.length > 0 ? rows : [createEmptyRow()];
 
   return (
-    <Card padding="lg" className="space-y-4 dark:border-zinc-800 dark:bg-[#111113]">
+    <Card padding="lg" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -117,7 +117,7 @@ export function OptionalBomBuilder({
         {displayRows.map((row, idx) => (
           <div
             key={idx}
-            className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface-subtle/50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60 sm:grid-cols-12"
+            className="grid grid-cols-1 gap-2.5 rounded-xl border border-border bg-surface-subtle/50 p-3 sm:grid-cols-12"
           >
             <div className="sm:col-span-3">
               <Input

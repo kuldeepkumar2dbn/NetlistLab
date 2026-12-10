@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NEWS_BANNERS, NewsBannerType } from '../../config/news-banners';
 import { Button } from '../ui';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 
 function getPillClass(type: NewsBannerType): string {
   if (type === 'notice' || type === 'event') {
@@ -42,12 +43,13 @@ export function NewsNoticeAdBanner() {
             aria-hidden={isDuplicate}
             className="w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]"
           >
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-[#111113] dark:hover:border-zinc-700 lg:h-[160px] lg:flex-row lg:items-stretch">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[160px] lg:flex-row lg:items-stretch">
               {/* Left Visual (32% desktop) */}
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-zinc-950 lg:aspect-auto lg:h-full lg:w-[32%]">
-                <img
+                <SafeThumbnail
                   src={item.imageUrl}
                   alt={isDuplicate ? '' : item.title}
+                  categoryHint="news"
                   className="h-full w-full object-cover"
                 />
               </div>
@@ -64,22 +66,22 @@ export function NewsNoticeAdBanner() {
                       {item.badgeLabel}
                     </span>
                     {item.metaLabel && (
-                      <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span className="font-mono text-[11px] text-muted">
                         {item.metaLabel}
                       </span>
                     )}
                   </div>
 
-                  <h2 className="line-clamp-1 text-base font-bold leading-snug text-zinc-900 dark:text-zinc-50">
+                  <h2 className="line-clamp-1 text-base font-bold leading-snug text-foreground">
                     {item.title}
                   </h2>
 
-                  <p className="line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  <p className="line-clamp-2 text-xs leading-relaxed text-foreground-secondary">
                     {item.subtitle}
                   </p>
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-end border-t border-zinc-200 pt-2 dark:border-zinc-800">
+                <div className="mt-2.5 flex items-center justify-end border-t border-border pt-2">
                   {item.isExternal ? (
                     <a
                       href={item.ctaLink}

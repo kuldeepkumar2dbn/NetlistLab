@@ -21,8 +21,10 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-border bg-card ${
-        hoverable ? 'transition-shadow hover:shadow-md' : 'shadow-sm'
+      className={`rounded-xl border border-border bg-card shadow-sm ${
+        hoverable
+          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[color:var(--border-hover)] hover:shadow-md'
+          : ''
       } ${paddingClasses[padding]} ${className}`}
       {...props}
     >

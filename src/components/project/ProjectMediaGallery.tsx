@@ -97,7 +97,7 @@ export function ProjectMediaGallery({ items, gallery = [] }: ProjectMediaGallery
 
   return (
     <>
-      <Card padding="lg" className="space-y-4 dark:border-zinc-800 dark:bg-[#111113]">
+      <Card padding="lg" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Images className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -125,7 +125,7 @@ export function ProjectMediaGallery({ items, gallery = [] }: ProjectMediaGallery
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     filter === pill.key
                       ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-surface-subtle text-foreground-secondary hover:text-foreground dark:border-zinc-800'
+                      : 'border-border bg-surface-subtle text-foreground-secondary hover:text-foreground'
                   }`}
                 >
                   {pill.label}
@@ -148,7 +148,7 @@ export function ProjectMediaGallery({ items, gallery = [] }: ProjectMediaGallery
                 setZoomed(false);
                 setLightboxIdx(idx);
               }}
-              className="group relative overflow-hidden rounded-xl border border-border bg-surface-subtle text-left transition-all hover:border-primary/40 dark:border-zinc-800 dark:bg-zinc-950"
+              className="group relative overflow-hidden rounded-xl border border-border bg-surface-subtle text-left transition-all hover:border-primary/40"
             >
               <div className="relative aspect-video w-full overflow-hidden">
                 <img
@@ -167,7 +167,7 @@ export function ProjectMediaGallery({ items, gallery = [] }: ProjectMediaGallery
                 </div>
               </div>
               {media.caption && (
-                <p className="border-t border-border px-3 py-2 text-xs text-foreground-secondary dark:border-zinc-800">
+                <p className="border-t border-border px-3 py-2 text-xs text-foreground-secondary">
                   {media.caption}
                 </p>
               )}

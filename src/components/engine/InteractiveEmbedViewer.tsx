@@ -46,13 +46,13 @@ export function InteractiveEmbedViewer({
     modeHint === 'simulator';
 
   const containerClasses = isFullscreen
-    ? 'fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#09090b]'
+    ? 'fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl'
     : 'space-y-4';
 
   const content = (
     <Card
       padding="lg"
-      className={`${containerClasses} dark:border-zinc-800 dark:bg-[#111113]`}
+      className={containerClasses}
     >
       {/* Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -121,7 +121,7 @@ export function InteractiveEmbedViewer({
 
       {/* Body: External Link Fallback OR Click-to-Run Facade OR Sandboxed Iframe */}
       {!parsed.isEmbeddable || !parsed.embedUrl ? (
-        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-border bg-surface-subtle p-5 sm:flex-row sm:items-center">
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">External Demo Link</p>
             <p className="break-all font-mono text-xs text-muted">{parsed.originalUrl}</p>
@@ -167,7 +167,7 @@ export function InteractiveEmbedViewer({
         </div>
       ) : (
         <div
-          className={`flex justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 p-2 dark:border-zinc-800 dark:bg-zinc-950 ${
+          className={`flex justify-center overflow-hidden rounded-xl border border-border bg-surface-subtle p-2 ${
             isFullscreen ? 'flex-1' : ''
           }`}
         >
@@ -177,7 +177,7 @@ export function InteractiveEmbedViewer({
             sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
             loading="lazy"
             allow="fullscreen"
-            className={`rounded-lg border border-zinc-200 bg-white transition-all dark:border-zinc-800 ${
+            className={`rounded-lg border border-border bg-white transition-all ${
               isFullscreen
                 ? 'h-full w-full'
                 : isWebViewportCapable && viewport === 'mobile'

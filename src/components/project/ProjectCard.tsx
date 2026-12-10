@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Eye, Star, User, Users } from 'lucide-react';
 import { DifficultyLevel, PublicProject } from '../../lib/types';
 import { Badge, BadgeVariant, Card } from '../ui';
-import { CategoryIcon } from './CategoryIcon';
+import { SafeThumbnail } from '../ui/SafeThumbnail';
 
 interface ProjectCardProps {
   project: PublicProject;
@@ -24,26 +24,13 @@ export function ProjectCard({ project }: ProjectCardProps) {
         to={`/projects/${project.slug}`}
         className="group block aspect-video w-full overflow-hidden border-b border-border bg-surface-subtle"
       >
-        {project.thumbnail_url ? (
-          <img
-            src={project.thumbnail_url}
-            alt={project.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            loading="lazy"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center bg-surface-subtle px-5 text-center transition-colors group-hover:bg-border/40">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-primary shadow-sm">
-              <CategoryIcon iconName={project.category.icon_name} className="h-5 w-5" />
-            </div>
-            <span className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted">
-              {project.project_type.name}
-            </span>
-            <span className="mt-0.5 line-clamp-1 text-xs font-medium text-foreground-secondary">
-              {project.category.name}
-            </span>
-          </div>
-        )}
+        <SafeThumbnail
+          src={project.thumbnail_url}
+          alt={project.title}
+          categoryHint={project.category.slug}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          loading="lazy"
+        />
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
@@ -54,6 +41,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </Badge>
           {project.universal_metadata?.estimatedBudget && (
             <Badge variant="neutral">{project.universal_metadata.estimatedBudget}</Badge>
+          )}
+          {project.isCurated && (
+            <Badge variant="primary" className="font-mono text-[10px]">
+              Curated Open Source
+            </Badge>
           )}
         </div>
 

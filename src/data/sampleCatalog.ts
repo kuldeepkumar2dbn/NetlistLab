@@ -1,4 +1,5 @@
 import { Category, ProjectType, PublicProject } from '../lib/types';
+import { buildCuratedProjects } from './curated-projects';
 
 /**
  * Phase 2 seed catalog used for public UI development before Supabase integration in Phase 3.
@@ -101,6 +102,7 @@ export const SAMPLE_TECHNOLOGIES: string[] = [
 ];
 
 export const SAMPLE_PROJECTS: PublicProject[] = [
+  ...buildCuratedProjects(SAMPLE_CATEGORIES, SAMPLE_PROJECT_TYPES),
   {
     id: 'proj-1',
     slug: 'esp32-solar-weather-station',
@@ -122,7 +124,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'IIT Bombay',
     },
     technologies: ['ESP32', 'KiCad', 'C++', 'MQTT'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/esp32-solar-weather',
     live_url: null,
     view_count: 412,
@@ -235,7 +237,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'NIT Trichy',
     },
     technologies: ['React', 'TypeScript', 'Tailwind CSS', 'PostgreSQL'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/devflow-triage',
     live_url: 'https://example.com/devflow',
     view_count: 589,
@@ -338,7 +340,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'BITS Pilani',
     },
     technologies: ['Python', 'PyTorch', 'FastAPI', 'React'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/pcb-defect-inspector',
     live_url: 'https://example.com/pcb-inspector',
     view_count: 734,
@@ -405,7 +407,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'IIT Bombay',
     },
     technologies: ['ROS2', 'C++', 'Python'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/ros2-slam-rover',
     live_url: null,
     view_count: 318,
@@ -461,7 +463,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'NIT Trichy',
     },
     technologies: ['TypeScript', 'Python'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/envguard-cli',
     live_url: null,
     view_count: 265,
@@ -518,7 +520,7 @@ export const SAMPLE_PROJECTS: PublicProject[] = [
       institute: 'IIT Bombay',
     },
     technologies: ['ESP32', 'Arduino', 'MQTT', 'C++'],
-    thumbnail_url: null,
+    thumbnail_url: 'https://images.unsplash.com/photo-1555664424-778a1e5e1b48?auto=format&fit=crop&w=1200&q=80',
     repo_url: 'https://github.com/example/esp32-smart-energy-node',
     live_url: null,
     view_count: 589,

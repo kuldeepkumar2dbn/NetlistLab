@@ -110,10 +110,10 @@ export function CommandPaletteSearch({ open, onClose }: CommandPaletteSearchProp
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-border px-4 py-3 dark:border-zinc-800">
+        <div className="flex items-center gap-3 border-b border-border px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
@@ -133,7 +133,7 @@ export function CommandPaletteSearch({ open, onClose }: CommandPaletteSearchProp
           </button>
         </div>
 
-        <div className="max-h-[65vh] divide-y divide-border overflow-y-auto dark:divide-zinc-800">
+        <div className="max-h-[65vh] divide-y divide-border overflow-y-auto">
           {/* Projects */}
           <div className="p-3">
             <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
@@ -224,7 +224,7 @@ export function CommandPaletteSearch({ open, onClose }: CommandPaletteSearchProp
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-surface-subtle/60 px-4 py-2 text-[11px] text-muted dark:border-zinc-800">
+        <div className="flex items-center justify-between border-t border-border bg-surface-subtle/60 px-4 py-2 text-[11px] text-muted">
           <span>Tip: Press Esc to close</span>
           <button
             type="button"

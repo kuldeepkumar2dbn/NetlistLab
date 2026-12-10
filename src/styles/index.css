@@ -12,6 +12,8 @@
   --foreground-secondary: #475569;
   --muted: #64748b;
   --border: #e2e8f0;
+  --border-hover: #cbd5e1;
+  --dot-color: rgba(15, 23, 42, 0.06);
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --btn-primary: #2563eb;
@@ -28,10 +30,31 @@
   --foreground-secondary: #d4d4d8;
   --muted: #a1a1aa;
   --border: #27272a;
+  --border-hover: #3f3f46;
+  --dot-color: rgba(255, 255, 255, 0.045);
   --primary: #60a5fa;
   --primary-hover: #93c5fd;
   --btn-primary: #2563eb;
   --btn-primary-hover: #1d4ed8;
+}
+
+[data-theme='cobalt'],
+.cobalt {
+  color-scheme: dark;
+  --background: #000000;
+  --secondary: #081f4d;
+  --card: #081f4d;
+  --surface-subtle: #051433;
+  --foreground: #ffffff;
+  --foreground-secondary: rgba(233, 244, 255, 0.82);
+  --muted: rgba(233, 244, 255, 0.6);
+  --border: rgba(128, 191, 254, 0.18);
+  --border-hover: rgba(128, 191, 254, 0.45);
+  --dot-color: rgba(128, 191, 254, 0.07);
+  --primary: #80bffe;
+  --primary-hover: #a8d4ff;
+  --btn-primary: #0069fd;
+  --btn-primary-hover: #1f7bff;
 }
 
 @layer base {
@@ -42,6 +65,8 @@
 
   body {
     background-color: var(--background);
+    background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+    background-size: 24px 24px;
     color: var(--foreground);
     transition: background-color 150ms ease, color 150ms ease;
   }

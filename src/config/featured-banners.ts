@@ -25,7 +25,7 @@ export const FEATURED_BANNERS: FeaturedBannerItem[] = [
     title: 'Offline/Online ESP32-S3 Voice Home Automation Hub',
     summary:
       'Dual-mode local wake-word and Gemini-assisted smart home controller driving 4 opto-isolated relays with sub-150ms response.',
-    imageUrl: '/banners/esp32-voice-hub.svg',
+    imageUrl: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1200&q=80',
     authorName: 'Aarav Mehta',
     authorUsername: 'aarav-embedded',
     tags: ['ESP32-S3', 'VC-02', 'Gemini API', 'Relays'],
@@ -41,7 +41,7 @@ export const FEATURED_BANNERS: FeaturedBannerItem[] = [
     title: 'Study Tracker Pro — Encrypted Exam Analytics & AI Diagnostics',
     summary:
       'Zero-knowledge client-encrypted study planner with AI weak-topic diagnostics and adaptive spaced repetition deployed on free-tier edge.',
-    imageUrl: '/banners/study-tracker-pro.svg',
+    imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=80',
     authorName: 'Maya Lin',
     authorUsername: 'maya-lin',
     tags: ['Next.js', 'AES-256', 'Vercel', 'AI'],
@@ -57,7 +57,7 @@ export const FEATURED_BANNERS: FeaturedBannerItem[] = [
     title: 'Autonomous LiDAR Obstacle-Avoidance Rover on Raspberry Pi 5',
     summary:
       'Differential-drive mobile robot running ROS2 Nav2 and 360° RPLIDAR SLAM for real-time indoor floorplan mapping and path planning.',
-    imageUrl: '/banners/lidar-rover.svg',
+    imageUrl: 'https://images.unsplash.com/photo-1561557944-6e7860d1a7eb?auto=format&fit=crop&w=1200&q=80',
     authorName: 'Aarav Mehta',
     authorUsername: 'aarav-embedded',
     tags: ['Raspberry Pi 5', 'ROS2', 'Python', 'LiDAR'],
@@ -73,7 +73,7 @@ export const FEATURED_BANNERS: FeaturedBannerItem[] = [
     title: 'ESP32-S3-N16R8 Dual Type-C Dev Kit — Pinout, Schematics & Starter Templates',
     summary:
       'Explore verified pinout diagrams, KiCad footprints, and ready-to-flash PlatformIO starter templates for dual-core Wi-Fi/BLE builds.',
-    imageUrl: '/banners/esp32-s3-kit.svg',
+    imageUrl: 'https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=1200&q=80',
     authorName: 'NetlistLab Hardware',
     authorUsername: 'aarav-embedded',
     tags: ['16MB Flash', '8MB PSRAM', 'Hardware'],

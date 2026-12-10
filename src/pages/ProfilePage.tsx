@@ -23,6 +23,7 @@ import {
 import { ProfileEditFormValues, ProfileEditModal } from '../components/profile/ProfileEditModal';
 import { ProfileProjectCard } from '../components/profile/ProfileProjectCard';
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../components/ui';
+import { SEED_CREATOR_PROFILES } from '../data/curated-projects';
 import { SAMPLE_PROJECTS } from '../data/sampleCatalog';
 import { useAuth } from '../features/auth/useAuth';
 import {
@@ -97,8 +98,10 @@ export function ProfilePage() {
   useEffect(() => {
     const cleanUsername = username.toLowerCase();
     const localData = loadLocalPortfolio(cleanUsername);
+    const seedProfile = SEED_CREATOR_PROFILES[cleanUsername];
+    const savedPins = getPinnedProjectIds(cleanUsername);
     setLocalPortfolio(localData);
-    setPinnedIds(getPinnedProjectIds(cleanUsername));
+    setPinnedIds(savedPins.length > 0 ? savedPins : (seedProfile?.pinnedProjectIds ?? []));
     setStatusOverrides(getProjectStatusOverrides(cleanUsername));
     setDeletedIds(getDeletedProjectIds(cleanUsername));
     setIsPreviewMode(false);
@@ -108,24 +111,28 @@ export function ProfilePage() {
       const matchingProjects = SAMPLE_PROJECTS.filter(
         (p) => p.status === 'published' && p.author.username.toLowerCase() === cleanUsername,
       );
-      if (matchingProjects.length > 0) {
-        const author = matchingProjects[0]!.author;
+      if (matchingProjects.length > 0 || seedProfile) {
+        const author = matchingProjects[0]?.author;
         setProfile({
-          id: author.id,
-          username: author.username,
-          display_name: localData.settings.display_name || author.display_name,
-          avatar_url: localData.settings.avatar_url || author.avatar_url,
-          institute: localData.settings.institute || author.institute || null,
+          id: seedProfile?.id ?? author!.id,
+          username: seedProfile?.username ?? author!.username,
+          display_name:
+            localData.settings.display_name || seedProfile?.display_name || author!.display_name,
+          avatar_url: localData.settings.avatar_url || author?.avatar_url || null,
+          institute:
+            localData.settings.institute || seedProfile?.institute || author?.institute || null,
           bio:
             localData.settings.bio ||
+            seedProfile?.bio ||
             'Builder sharing practical hardware, software, and AI projects.',
-          website_url: localData.settings.website_url || null,
-          github_url: localData.settings.github_url || null,
-          linkedin_url: localData.settings.linkedin_url || null,
+          website_url: localData.settings.website_url || seedProfile?.website_url || null,
+          github_url: localData.settings.github_url || seedProfile?.github_url || null,
+          linkedin_url: localData.settings.linkedin_url || seedProfile?.linkedin_url || null,
           collaboration_status: localData.settings.collaboration_status || 'open',
           open_to_opportunities:
             localData.settings.open_to_opportunities ||
-            (localData.settings.collaboration_status || 'open') === 'open',
+            (seedProfile?.open_to_opportunities ??
+              (localData.settings.collaboration_status || 'open') === 'open'),
         });
         setRawProjects(matchingProjects);
       } else if (authProfile && authProfile.username.toLowerCase() === cleanUsername) {
@@ -458,7 +465,7 @@ export function ProfilePage() {
       {toastMsg && (
         <div
           role="status"
-          className="mb-6 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+          className="mb-6 rounded-lg border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-sm"
         >
           {toastMsg}
         </div>
@@ -467,17 +474,17 @@ export function ProfilePage() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_1fr] lg:items-start">
         {/* LEFT COLUMN — Sticky Compact Person Details Card */}
         <aside className="lg:sticky lg:top-20">
-          <Card padding="lg" className="space-y-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <Card padding="lg" className="space-y-5">
             {/* Avatar + Identity */}
             <div className="flex flex-col items-start gap-3">
               {safeAvatar ? (
                 <img
                   src={safeAvatar}
                   alt={profile.display_name}
-                  className="h-20 w-20 rounded-full border border-border object-cover dark:border-zinc-800"
+                  className="h-20 w-20 rounded-full border border-border object-cover"
                 />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-border bg-surface-subtle text-xl font-bold text-foreground dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border border-border bg-surface-subtle text-xl font-bold text-foreground">
                   {getInitials(profile.display_name)}
                 </div>
               )}
@@ -492,7 +499,7 @@ export function ProfilePage() {
               {profile.institute && (
                 <Link
                   to={`/explore?institute=${encodeURIComponent(profile.institute)}`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-primary dark:border-zinc-800 dark:bg-zinc-900"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   <Building2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>{profile.institute}</span>
@@ -539,7 +546,7 @@ export function ProfilePage() {
             )}
 
             {/* Stats Row */}
-            <div className="grid grid-cols-2 gap-3 border-y border-border py-3 dark:border-zinc-800">
+            <div className="grid grid-cols-2 gap-3 border-y border-border py-3">
               <div>
                 <p className="font-mono text-lg font-bold text-foreground">
                   {publishedProjects.length}
@@ -565,7 +572,7 @@ export function ProfilePage() {
                   {topSkills.map((skill) => (
                     <span
                       key={skill}
-                      className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-foreground dark:border-zinc-800 dark:bg-zinc-900"
+                      className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-foreground"
                     >
                       {skill}
                     </span>
@@ -612,7 +619,7 @@ export function ProfilePage() {
         {/* RIGHT COLUMN — Pinned & Uploaded Projects */}
         <main className="min-w-0 space-y-6">
           {/* Top Action & Filter Bar */}
-          <div className="space-y-4 rounded-xl border border-border bg-card p-4 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="space-y-4 rounded-xl border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Tabs */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -703,7 +710,7 @@ export function ProfilePage() {
 
             {/* Compact Search & Category Filter */}
             {activeTab === 'projects' && publishedProjects.length > 0 && (
-              <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-[1fr_200px] dark:border-zinc-800">
+              <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-[1fr_200px]">
                 <div className="relative">
                   <Search
                     className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted"

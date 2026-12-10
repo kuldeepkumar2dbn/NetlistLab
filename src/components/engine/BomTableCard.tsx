@@ -39,7 +39,7 @@ export function BomTableCard({ items, title = 'Bill of Materials (BOM)' }: BomTa
   }
 
   return (
-    <Card padding="lg" className="space-y-3 dark:border-zinc-800 dark:bg-[#111113]">
+    <Card padding="lg" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-foreground">{title}</h3>
         {hasAnyPrice && (
@@ -49,9 +49,9 @@ export function BomTableCard({ items, title = 'Bill of Materials (BOM)' }: BomTa
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border dark:border-zinc-800">
-        <table className="min-w-full divide-y divide-border text-sm dark:divide-zinc-800">
-          <thead className="bg-surface-subtle text-left text-xs font-semibold uppercase text-muted dark:bg-zinc-900">
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="min-w-full divide-y divide-border text-sm">
+          <thead className="bg-surface-subtle text-left text-xs font-semibold uppercase text-muted">
             <tr>
               <th className="px-4 py-2.5">Component</th>
               <th className="px-4 py-2.5">Specification</th>
@@ -61,7 +61,7 @@ export function BomTableCard({ items, title = 'Bill of Materials (BOM)' }: BomTa
               <th className="px-3 py-2.5 text-right">Copy</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border bg-card dark:divide-zinc-800 dark:bg-zinc-950">
+          <tbody className="divide-y divide-border bg-card">
             {validItems.map((item, idx) => {
               const rowKey = `bom-row-${idx}`;
               const rowSummary = [item.name, item.specs, `Qty: ${item.qty || '1'}`, item.price]

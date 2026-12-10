@@ -67,7 +67,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 isolate w-full border-b border-border bg-card/90 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
+      <header className="sticky top-0 z-50 isolate w-full border-b border-border bg-card/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Logo */}
         <Link to="/" className="flex flex-shrink-0 items-center" aria-label={`${SITE_CONFIG.name} Home`}>
@@ -132,11 +132,11 @@ export function Navbar() {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Search projects, stacks, and creators"
-            className="inline-flex h-9 flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface-subtle/70 px-2.5 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground dark:border-zinc-800 dark:bg-zinc-900"
+            className="inline-flex h-9 flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-surface-subtle/70 px-2.5 text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-foreground"
           >
             <Search className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
             <span className="hidden xl:inline">Search</span>
-            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted dark:border-zinc-700">
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted">
               Ctrl K
             </kbd>
           </button>
@@ -214,7 +214,7 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-border bg-card px-4 py-4 dark:bg-zinc-950 lg:hidden">
+        <div className="border-t border-border bg-card px-4 py-4 lg:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col space-y-1">
             {navLinks.map((item) => (
               <NavLink
@@ -246,7 +246,7 @@ export function Navbar() {
                     key={item.href}
                     to={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface-subtle/60 p-2.5 text-center text-xs font-medium text-foreground-secondary hover:bg-surface-subtle hover:text-foreground dark:border-zinc-800 dark:bg-zinc-900/60"
+                    className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface-subtle/60 p-2.5 text-center text-xs font-medium text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
                   >
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="line-clamp-1">{item.title}</span>

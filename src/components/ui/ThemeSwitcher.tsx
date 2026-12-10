@@ -2,9 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { ThemePreference, useTheme } from '../../features/theme/useTheme';
 
+function CobaltDot() {
+  return (
+    <span
+      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#80BFFE]/50 bg-[#081F4D]"
+      aria-hidden="true"
+    >
+      <span className="h-2 w-2 rounded-full bg-[#0069FD]" />
+    </span>
+  );
+}
+
 const options: Array<{ value: ThemePreference; label: string; icon: React.ReactNode }> = [
   { value: 'light', label: 'Light', icon: <Sun className="h-4 w-4" aria-hidden="true" /> },
   { value: 'dark', label: 'Dark', icon: <Moon className="h-4 w-4" aria-hidden="true" /> },
+  { value: 'cobalt', label: 'Cobalt', icon: <CobaltDot /> },
   { value: 'system', label: 'System', icon: <Monitor className="h-4 w-4" aria-hidden="true" /> },
 ];
 

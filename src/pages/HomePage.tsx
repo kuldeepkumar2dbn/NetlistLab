@@ -43,7 +43,8 @@ export function HomePage() {
       </section>
 
       {/* Categories Highlight */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section className="border-t border-border/80">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -78,15 +79,17 @@ export function HomePage() {
             </Link>
           ))}
         </div>
+        </div>
       </section>
 
       {/* Active Build Challenges Banner */}
       {activeChallenges.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+        <section className="border-t border-border/80">
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           {activeChallenges.map((challenge) => (
             <div
               key={challenge.id}
-              className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/60 sm:p-8"
+              className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8"
             >
               <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                 <div className="max-w-2xl space-y-2.5">
@@ -122,11 +125,13 @@ export function HomePage() {
               </div>
             </div>
           ))}
+          </div>
         </section>
       )}
 
       {/* Featured & Trending Builds */}
-      <section className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 lg:px-8">
+      <section className="border-t border-border/80">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -153,10 +158,12 @@ export function HomePage() {
             <ProjectCard key={project.id} project={project} />
           ))}
         </div>
+        </div>
       </section>
 
       {/* Curated Collections Strip */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+      <section className="border-t border-border/80">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
@@ -200,6 +207,7 @@ export function HomePage() {
               </Card>
             </Link>
           ))}
+        </div>
         </div>
       </section>
 

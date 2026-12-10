@@ -47,8 +47,8 @@ export function AppLauncher() {
         aria-haspopup="dialog"
         className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
           open
-            ? 'border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50'
-            : 'border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
+            ? 'border-border bg-surface-subtle text-foreground'
+            : 'border-transparent text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
         }`}
       >
         <Grip className="h-4 w-4" aria-hidden="true" />
@@ -58,10 +58,10 @@ export function AppLauncher() {
         <div
           role="dialog"
           aria-label="NetlistLab Apps"
-          className="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-[#111113]"
+          className="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-card shadow-xl"
         >
-          <div className="border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800/80">
-            <p className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <div className="border-b border-border px-4 py-2.5">
+            <p className="text-xs font-semibold tracking-tight text-foreground">
               NetlistLab Apps
             </p>
           </div>
@@ -79,16 +79,16 @@ export function AppLauncher() {
                   onClick={() => setOpen(false)}
                   className={`group relative flex flex-col items-center justify-center gap-1.5 rounded-xl p-2.5 text-center transition-colors ${
                     isActive
-                      ? 'bg-zinc-100 text-zinc-950 ring-1 ring-zinc-300 dark:bg-zinc-900 dark:text-zinc-50 dark:ring-zinc-700'
-                      : 'text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900/70 dark:hover:text-zinc-50'
+                      ? 'bg-surface-subtle text-foreground ring-1 ring-primary/40'
+                      : 'text-foreground-secondary hover:bg-surface-subtle/70 hover:text-foreground'
                   }`}
                 >
                   {item.badge && (
-                    <span className="absolute right-1.5 top-1.5 rounded bg-zinc-200 px-1 py-0.5 text-[9px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                    <span className="absolute right-1.5 top-1.5 rounded bg-surface-subtle px-1 py-0.5 text-[9px] font-medium text-muted">
                       {item.badge}
                     </span>
                   )}
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition-colors group-hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-200 dark:group-hover:bg-zinc-800">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-subtle text-foreground-secondary transition-colors group-hover:text-foreground">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <span className="line-clamp-1 text-xs font-medium">{item.title}</span>

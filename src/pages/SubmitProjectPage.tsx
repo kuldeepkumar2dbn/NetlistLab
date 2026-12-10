@@ -430,6 +430,8 @@ export function SubmitProjectPage() {
                   onChange={setCoverImageUrl}
                   userId={user?.id}
                   suggestedThumbnailUrl={detectedEmbed?.thumbnailUrl}
+                  previewTitle={title}
+                  previewCategory={dbCategories.find((c) => c.id === categoryId)?.name}
                   error={errors.coverImageUrl}
                 />
 

@@ -104,13 +104,13 @@ export function NotificationBell() {
         aria-haspopup="dialog"
         className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
           open
-            ? 'border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50'
-            : 'border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
+            ? 'border-border bg-surface-subtle text-foreground'
+            : 'border-transparent text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
         }`}
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-blue-600 px-1 font-mono text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-btn-primary px-1 font-mono text-[10px] font-bold leading-none text-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -120,22 +120,22 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 z-50 mt-2 w-[340px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-[#111113] sm:w-[380px]"
+          className="absolute right-0 z-50 mt-2 w-[340px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-border bg-card shadow-xl sm:w-[380px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+              <h2 className="text-sm font-semibold text-foreground">
                 Notifications
               </h2>
-              <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="inline-flex rounded-lg border border-border bg-surface-subtle p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setFilter('all')}
                   className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                     filter === 'all'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted hover:text-foreground'
                   }`}
                 >
                   All
@@ -145,8 +145,8 @@ export function NotificationBell() {
                   onClick={() => setFilter('unread')}
                   className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                     filter === 'unread'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-50'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted hover:text-foreground'
                   }`}
                 >
                   Unread
@@ -166,13 +166,13 @@ export function NotificationBell() {
           </div>
 
           {/* Items List */}
-          <div className="max-h-[400px] divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-800/80">
+          <div className="max-h-[400px] divide-y divide-border overflow-y-auto">
             {visibleItems.length === 0 ? (
               <div className="px-6 py-10 text-center">
-                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                <p className="text-sm font-medium text-foreground">
                   You&apos;re all caught up
                 </p>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1 text-xs text-muted">
                   {filter === 'unread'
                     ? 'No unread notifications right now.'
                     : 'Activity on your builds and replies will appear here.'}
@@ -184,22 +184,22 @@ export function NotificationBell() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectItem(item)}
-                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${
-                    !item.isRead ? 'bg-zinc-50/60 dark:bg-zinc-900/40' : ''
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-subtle/70 ${
+                    !item.isRead ? 'bg-surface-subtle/40' : ''
                   }`}
                 >
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle">
                     {renderTypeIcon(item.type)}
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <p className="text-xs font-semibold text-foreground">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-foreground-secondary">
                       {item.message}
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                    <p className="mt-1 font-mono text-[10px] text-muted">
                       {formatRelativeTime(item.createdAt)}
                     </p>
                   </div>
@@ -207,7 +207,7 @@ export function NotificationBell() {
                   {!item.isRead && (
                     <span
                       aria-label="Unread"
-                      className="mt-2 h-2 w-2 shrink-0 rounded-full bg-blue-600"
+                      className="mt-2 h-2 w-2 shrink-0 rounded-full bg-btn-primary"
                     />
                   )}
                 </button>

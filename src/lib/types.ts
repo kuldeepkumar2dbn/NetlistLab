@@ -133,6 +133,9 @@ export interface PublicProject {
   published_at: string;
   steps: ProjectStep[];
   type_fields: ProjectFieldSectionItem[];
+  isCurated?: boolean;
+  originalAuthor?: string;
+  sourceRepoUrl?: string;
   engine_schema_slug?: string;
   block_values?: Record<string, unknown>;
   universal_metadata?: {

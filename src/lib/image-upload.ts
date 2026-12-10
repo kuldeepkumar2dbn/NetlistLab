@@ -92,6 +92,7 @@ export async function uploadProjectImage(
   file: File,
   userId?: string,
   onProgress?: (pct: number) => void,
+  options?: { maxWidth?: number; quality?: number },
 ): Promise<UploadProjectImageResult> {
   const validationError = validateImageFile(file);
   if (validationError) {
@@ -99,7 +100,11 @@ export async function uploadProjectImage(
   }
 
   onProgress?.(20);
-  const { blob, dataUrl, contentType } = await compressImageFile(file);
+  const { blob, dataUrl, contentType } = await compressImageFile(
+    file,
+    options?.maxWidth ?? 1600,
+    options?.quality ?? 0.82,
+  );
   onProgress?.(55);
 
   if (isSupabaseConfigured && supabase && userId) {

@@ -3,7 +3,7 @@ import { SITE_CONFIG } from '../../config/site';
 
 export function Footer() {
   return (
-    <footer className="border-t border-zinc-200 bg-card dark:border-zinc-800 dark:bg-zinc-950">
+    <footer className="border-t border-border bg-card">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-muted sm:flex-row sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5">
           <Link
