@@ -76,6 +76,7 @@ export function AppLauncher() {
                 <Link
                   key={item.href}
                   to={item.href}
+                  title={item.subtitle || item.title}
                   onClick={() => setOpen(false)}
                   className={`group relative flex flex-col items-center justify-center gap-1.5 rounded-xl p-2.5 text-center transition-colors ${
                     isActive
@@ -92,6 +93,11 @@ export function AppLauncher() {
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <span className="line-clamp-1 text-xs font-medium">{item.title}</span>
+                  {item.subtitle && (
+                    <span className="line-clamp-2 text-[9px] leading-tight text-muted">
+                      {item.subtitle}
+                    </span>
+                  )}
                 </Link>
               );
             })}

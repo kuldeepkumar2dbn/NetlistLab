@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   Map,
+  MessagesSquare,
   PlusSquare,
   Users,
   type LucideIcon,
@@ -15,6 +16,7 @@ export interface AppLauncherItem {
   title: string;
   href: string;
   icon: LucideIcon;
+  subtitle?: string;
   badge?: 'Soon';
 }
 
@@ -23,6 +25,12 @@ export const APP_LAUNCHER_ITEMS: AppLauncherItem[] = [
     title: 'Explore',
     href: '/explore',
     icon: Compass,
+  },
+  {
+    title: 'Community',
+    href: '/community',
+    icon: MessagesSquare,
+    subtitle: 'Debug circuits & discuss Arduino, STM32, ESP32',
   },
   {
     title: 'Roadmaps',

@@ -55,6 +55,12 @@ const VerifyCertificatePage = lazy(() =>
 const NewsPage = lazy(() =>
   import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })),
 );
+const CommunityPage = lazy(() =>
+  import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })),
+);
+const CommunityThreadPage = lazy(() =>
+  import('./pages/CommunityThreadPage').then((m) => ({ default: m.CommunityThreadPage })),
+);
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
 );
@@ -107,6 +113,8 @@ export function App() {
               <Route path="/categories/:slug" element={<CategoryDetailPage />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/news/:slug" element={<NewsPage />} />
+              <Route path="/community" element={<CommunityPage />} />
+              <Route path="/community/:slug" element={<CommunityThreadPage />} />
               <Route path="/submit" element={<SubmitProjectPage />} />
               <Route path="/submit-project" element={<SubmitProjectPage />} />
               <Route path="/profile" element={<ProfileRedirect />} />

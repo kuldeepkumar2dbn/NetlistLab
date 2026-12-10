@@ -24,6 +24,7 @@ import { ProfileEditFormValues, ProfileEditModal } from '../components/profile/P
 import { ProfileProjectCard } from '../components/profile/ProfileProjectCard';
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../components/ui';
 import { SEED_CREATOR_PROFILES } from '../data/curated-projects';
+import { getUserSolutionsCount } from '../lib/community';
 import { SAMPLE_PROJECTS } from '../data/sampleCatalog';
 import { useAuth } from '../features/auth/useAuth';
 import {
@@ -546,19 +547,25 @@ export function ProfilePage() {
             )}
 
             {/* Stats Row */}
-            <div className="grid grid-cols-2 gap-3 border-y border-border py-3">
+            <div className="grid grid-cols-3 gap-2 border-y border-border py-3">
               <div>
                 <p className="font-mono text-lg font-bold text-foreground">
                   {publishedProjects.length}
                 </p>
-                <p className="text-[11px] text-muted">Published Builds</p>
+                <p className="text-[11px] text-muted">Builds</p>
               </div>
               <div>
                 <p className="flex items-center gap-1 font-mono text-lg font-bold text-foreground">
                   <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
                   {totalStars}
                 </p>
-                <p className="text-[11px] text-muted">Total Stars</p>
+                <p className="text-[11px] text-muted">Stars</p>
+              </div>
+              <div>
+                <p className="font-mono text-lg font-bold text-emerald-500">
+                  {getUserSolutionsCount(profile.username)}
+                </p>
+                <p className="text-[11px] text-muted">Solutions</p>
               </div>
             </div>
 
