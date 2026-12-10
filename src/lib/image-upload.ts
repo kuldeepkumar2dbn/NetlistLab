@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
+import { getAuthenticatedUserId } from './auth-session';
 
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -90,10 +91,11 @@ export interface UploadProjectImageResult {
  */
 export async function uploadProjectImage(
   file: File,
-  userId?: string,
+  _userId?: string,
   onProgress?: (pct: number) => void,
   options?: { maxWidth?: number; quality?: number },
 ): Promise<UploadProjectImageResult> {
+  void _userId;
   const validationError = validateImageFile(file);
   if (validationError) {
     throw new Error(validationError);
@@ -107,10 +109,11 @@ export async function uploadProjectImage(
   );
   onProgress?.(55);
 
-  if (isSupabaseConfigured && supabase && userId) {
+  const authUserId = await getAuthenticatedUserId();
+  if (isSupabaseConfigured && supabase && authUserId) {
     const ext = contentType === 'image/png' ? 'png' : 'webp';
     const baseName = sanitizeFileName(file.name.replace(/\.[^.]+$/, '')) || 'image';
-    const objectPath = `${userId}/${Date.now()}-${baseName}.${ext}`;
+    const objectPath = `${authUserId}/${Date.now()}-${baseName}.${ext}`;
 
     const { error } = await supabase.storage
       .from(PROJECT_MEDIA_BUCKET)

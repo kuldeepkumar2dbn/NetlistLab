@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from './supabase';
+import { getAuthenticatedUserId } from './auth-session';
 
 export type NotificationType = 'star' | 'comment' | 'replication' | 'system';
 
@@ -86,12 +87,14 @@ function writeLocalNotifications(items: NotificationItem[]) {
   }
 }
 
-export async function fetchNotifications(userId?: string): Promise<NotificationItem[]> {
-  if (isSupabaseConfigured && supabase && userId) {
+export async function fetchNotifications(_userId?: string): Promise<NotificationItem[]> {
+  void _userId;
+  const authUserId = await getAuthenticatedUserId();
+  if (isSupabaseConfigured && supabase && authUserId) {
     const { data, error } = await supabase
       .from('notifications')
       .select('id, type, title, message, link, is_read, created_at')
-      .eq('user_id', userId)
+      .eq('user_id', authUserId)
       .order('created_at', { ascending: false })
       .limit(30);
 
@@ -113,14 +116,16 @@ export async function fetchNotifications(userId?: string): Promise<NotificationI
 
 export async function markNotificationRead(
   notificationId: string,
-  userId?: string,
+  _userId?: string,
 ): Promise<void> {
-  if (isSupabaseConfigured && supabase && userId && !notificationId.startsWith('demo-')) {
+  void _userId;
+  const authUserId = await getAuthenticatedUserId();
+  if (isSupabaseConfigured && supabase && authUserId && !notificationId.startsWith('demo-')) {
     await supabase
       .from('notifications')
       .update({ is_read: true })
       .eq('id', notificationId)
-      .eq('user_id', userId);
+      .eq('user_id', authUserId);
   }
 
   const next = readLocalNotifications().map((item) =>
@@ -129,12 +134,14 @@ export async function markNotificationRead(
   writeLocalNotifications(next);
 }
 
-export async function markAllNotificationsRead(userId?: string): Promise<void> {
-  if (isSupabaseConfigured && supabase && userId) {
+export async function markAllNotificationsRead(_userId?: string): Promise<void> {
+  void _userId;
+  const authUserId = await getAuthenticatedUserId();
+  if (isSupabaseConfigured && supabase && authUserId) {
     await supabase
       .from('notifications')
       .update({ is_read: true })
-      .eq('user_id', userId)
+      .eq('user_id', authUserId)
       .eq('is_read', false);
   }
 

@@ -5,6 +5,11 @@ import {
   type CommunityThread,
 } from '../data/community-threads';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { getAuthenticatedUserId } from './auth-session';
+import {
+  sanitizeExternalUrl,
+  sanitizeTextInput,
+} from './security';
 
 const STORAGE_KEY_THREADS = 'netlistlab_community_threads_v1';
 const STORAGE_KEY_UPVOTES = 'netlistlab_community_upvotes_v1';
@@ -179,27 +184,39 @@ export async function getCommunityThreadBySlug(slug: string): Promise<CommunityT
 }
 
 export async function createCommunityThread(input: CreateThreadInput): Promise<CommunityThread> {
-  const slug = slugifyTitle(input.title);
-  const now = new Date().toISOString();
+  const safeTitle = sanitizeTextInput(input.title, 180);
+  const safeBody = sanitizeTextInput(input.body, 8000);
+  const safeTags = input.tags.map((t) => sanitizeTextInput(t, 40)).filter(Boolean).slice(0, 5);
+  const safeSimUrl = sanitizeExternalUrl(input.simulationUrl) ?? undefined;
+  const safeSchematicUrl =
+    input.schematicImageUrl?.startsWith('data:image/')
+      ? input.schematicImageUrl
+      : (sanitizeExternalUrl(input.schematicImageUrl) ?? undefined);
 
-  if (isSupabaseConfigured && supabase && input.authorId) {
+  const slug = slugifyTitle(safeTitle);
+  const now = new Date().toISOString();
+  const authUserId = await getAuthenticatedUserId();
+
+  if (isSupabaseConfigured && supabase && authUserId) {
     try {
       const { data, error } = await supabase
         .from('community_threads')
         .insert({
           slug,
           ecosystem: input.ecosystem,
-          title: input.title.trim(),
-          body: input.body.trim(),
-          tags: input.tags,
-          author_id: input.authorId,
-          author_name: input.authorName,
-          author_username: input.authorUsername,
-          author_avatar_url: input.authorAvatarUrl ?? null,
-          simulation_url: input.simulationUrl || null,
-          schematic_image_url: input.schematicImageUrl || null,
+          title: safeTitle,
+          body: safeBody,
+          tags: safeTags,
+          author_id: authUserId,
+          author_name: sanitizeTextInput(input.authorName, 80),
+          author_username: sanitizeTextInput(input.authorUsername, 50),
+          author_avatar_url: sanitizeExternalUrl(input.authorAvatarUrl) ?? null,
+          simulation_url: safeSimUrl ?? null,
+          schematic_image_url: safeSchematicUrl ?? null,
           linked_project_slug: input.linkedProjectSlug || null,
-          linked_project_title: input.linkedProjectTitle || null,
+          linked_project_title: input.linkedProjectTitle
+            ? sanitizeTextInput(input.linkedProjectTitle, 180)
+            : null,
         })
         .select('*')
         .single();
@@ -216,16 +233,18 @@ export async function createCommunityThread(input: CreateThreadInput): Promise<C
     id: `comm-${Date.now()}`,
     slug,
     ecosystem: input.ecosystem,
-    title: input.title.trim(),
-    body: input.body.trim(),
-    tags: input.tags,
-    authorName: input.authorName,
-    authorUsername: input.authorUsername,
-    authorAvatarUrl: input.authorAvatarUrl,
-    simulationUrl: input.simulationUrl || undefined,
-    schematicImageUrl: input.schematicImageUrl || undefined,
+    title: safeTitle,
+    body: safeBody,
+    tags: safeTags,
+    authorName: sanitizeTextInput(input.authorName, 80),
+    authorUsername: sanitizeTextInput(input.authorUsername, 50),
+    authorAvatarUrl: sanitizeExternalUrl(input.authorAvatarUrl) ?? undefined,
+    simulationUrl: safeSimUrl,
+    schematicImageUrl: safeSchematicUrl,
     linkedProjectSlug: input.linkedProjectSlug || undefined,
-    linkedProjectTitle: input.linkedProjectTitle || undefined,
+    linkedProjectTitle: input.linkedProjectTitle
+      ? sanitizeTextInput(input.linkedProjectTitle, 180)
+      : undefined,
     isSolved: false,
     upvotes: 1,
     replyCount: 0,
@@ -239,20 +258,23 @@ export async function createCommunityThread(input: CreateThreadInput): Promise<C
 }
 
 export async function createCommunityReply(input: CreateReplyInput): Promise<CommunityReply> {
+  const safeBody = sanitizeTextInput(input.body, 8000);
+  const safeSimUrl = sanitizeExternalUrl(input.simulationUrl) ?? undefined;
   const now = new Date().toISOString();
+  const authUserId = await getAuthenticatedUserId();
 
-  if (isSupabaseConfigured && supabase && input.authorId) {
+  if (isSupabaseConfigured && supabase && authUserId) {
     try {
       const { data, error } = await supabase
         .from('community_replies')
         .insert({
           thread_id: input.threadId,
-          author_id: input.authorId,
-          author_name: input.authorName,
-          author_username: input.authorUsername,
-          author_avatar_url: input.authorAvatarUrl ?? null,
-          body: input.body.trim(),
-          simulation_url: input.simulationUrl || null,
+          author_id: authUserId,
+          author_name: sanitizeTextInput(input.authorName, 80),
+          author_username: sanitizeTextInput(input.authorUsername, 50),
+          author_avatar_url: sanitizeExternalUrl(input.authorAvatarUrl) ?? null,
+          body: safeBody,
+          simulation_url: safeSimUrl ?? null,
         })
         .select('*')
         .single();
@@ -268,11 +290,11 @@ export async function createCommunityReply(input: CreateReplyInput): Promise<Com
   const newReply: CommunityReply = {
     id: `reply-${Date.now()}`,
     threadId: input.threadId,
-    authorName: input.authorName,
-    authorUsername: input.authorUsername,
-    authorAvatarUrl: input.authorAvatarUrl,
-    body: input.body.trim(),
-    simulationUrl: input.simulationUrl || undefined,
+    authorName: sanitizeTextInput(input.authorName, 80),
+    authorUsername: sanitizeTextInput(input.authorUsername, 50),
+    authorAvatarUrl: sanitizeExternalUrl(input.authorAvatarUrl) ?? undefined,
+    body: safeBody,
+    simulationUrl: safeSimUrl,
     isAccepted: false,
     upvotes: 1,
     createdAt: now,

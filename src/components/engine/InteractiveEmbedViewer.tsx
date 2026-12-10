@@ -176,7 +176,11 @@ export function InteractiveEmbedViewer({
           <iframe
             src={parsed.embedUrl}
             title={title}
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+            sandbox={
+              isHardwareSim
+                ? 'allow-scripts allow-same-origin'
+                : 'allow-scripts allow-same-origin allow-popups'
+            }
             loading="lazy"
             allow="fullscreen"
             className={`rounded-lg border border-border bg-white transition-all ${
