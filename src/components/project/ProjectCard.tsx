@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Eye, Star, User, Users } from 'lucide-react';
+import { Eye, Film, Star, User, Users } from 'lucide-react';
 import { DifficultyLevel, PublicProject } from '../../lib/types';
 import { Badge, BadgeVariant, Card } from '../ui';
 import { SafeThumbnail } from '../ui/SafeThumbnail';
@@ -45,6 +45,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
           {project.isCurated && (
             <Badge variant="primary" className="font-mono text-[10px]">
               Curated Open Source
+            </Badge>
+          )}
+          {project.universal_metadata?.videoUrl && (
+            <Badge variant="neutral" className="gap-1 font-mono text-[10px]">
+              <Film className="h-3 w-3 text-primary" aria-hidden="true" />
+              Video Demo
             </Badge>
           )}
         </div>

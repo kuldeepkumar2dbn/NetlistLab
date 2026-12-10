@@ -18,6 +18,7 @@ import { CoverImageUploader } from '../components/engine/CoverImageUploader';
 import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
 import { OptionalBomBuilder } from '../components/engine/OptionalBomBuilder';
 import { ProjectMediaUploader } from '../components/engine/ProjectMediaUploader';
+import { ProjectVideoSection } from '../components/engine/ProjectVideoSection';
 import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
 import {
   BUDGET_OPTIONS,
@@ -38,6 +39,7 @@ import {
 import { getCategories } from '../features/projects/projectService';
 import { parseEmbedUrl } from '../lib/embed-parser';
 import { isValidImageSrc } from '../lib/image-upload';
+import { scanForLeakedSecrets } from '../lib/security';
 import { supabase } from '../lib/supabase';
 import { BomItem, DifficultyLevel, ProjectMediaItem } from '../lib/types';
 import { isValidHttpUrl, optionalSafeHttpUrlSchema } from '../lib/validation';
@@ -100,6 +102,9 @@ export function SubmitProjectPage() {
   const [blockValues, setBlockValues] = useState<Record<string, unknown>>({});
   const [bomRows, setBomRows] = useState<BomItem[]>([]);
   const [mediaGallery, setMediaGallery] = useState<ProjectMediaItem[]>([]);
+  const [videoType, setVideoType] = useState<'embed' | 'upload' | null>(null);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoCaption, setVideoCaption] = useState('');
   const [steps, setSteps] = useState<Array<{ title: string; content: string }>>([
     { title: '', content: '' },
   ]);
@@ -224,6 +229,27 @@ export function SubmitProjectPage() {
       return;
     }
 
+    // Secret / Leak Guard across text fields
+    const textToScan = [
+      title,
+      summary,
+      description,
+      videoCaption,
+      JSON.stringify(blockValues),
+      JSON.stringify(bomRows),
+      JSON.stringify(steps),
+    ].join('\n');
+    const secretScan = scanForLeakedSecrets(textToScan);
+    if (secretScan.hasSecrets) {
+      const summaryList = secretScan.findings
+        .map((f) => `${f.type} (${f.maskedMatch})`)
+        .join(', ');
+      setSubmitError(
+        `Security Guard: Detected potential secret(s) in your submission — ${summaryList}. Remove sensitive keys before publishing.`,
+      );
+      return;
+    }
+
     if (!isConfigured || !supabase) {
       setSubmitError(
         `Validation passed (Quality Score: ${qualityScore.total}%)! Connect your Supabase project in .env to persist submissions.`,
@@ -256,6 +282,9 @@ export function SubmitProjectPage() {
             interactiveEmbed: detectedEmbed ?? undefined,
             bom: sanitizeBomRows(bomRows),
             mediaGallery,
+            videoType: videoUrl ? videoType : null,
+            videoUrl: videoUrl || null,
+            videoCaption: videoUrl && videoCaption.trim() ? videoCaption.trim() : null,
           },
           cover_image_url: commonParsed.data!.coverImageUrl,
         },
@@ -683,6 +712,18 @@ export function SubmitProjectPage() {
                 items={mediaGallery}
                 onChange={setMediaGallery}
                 userId={user?.id}
+              />
+
+              {/* Optional Demo Video */}
+              <ProjectVideoSection
+                videoType={videoType}
+                videoUrl={videoUrl}
+                videoCaption={videoCaption}
+                onChange={({ videoType: nextType, videoUrl: nextUrl, videoCaption: nextCaption }) => {
+                  setVideoType(nextType);
+                  setVideoUrl(nextUrl);
+                  setVideoCaption(nextCaption);
+                }}
               />
 
               {/* Build Steps */}

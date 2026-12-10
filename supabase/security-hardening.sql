@@ -208,3 +208,55 @@ CREATE POLICY "Users can delete own project-media" ON storage.objects
     bucket_id = 'project-media'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ============================================================================
+-- 6. SUPABASE STORAGE (project-videos bucket — 100 MB MP4/WebM)
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'project-videos',
+  'project-videos',
+  true,
+  104857600,
+  ARRAY['video/mp4', 'video/webm']
+)
+ON CONFLICT (id) DO UPDATE SET
+  public = true,
+  file_size_limit = 104857600,
+  allowed_mime_types = ARRAY['video/mp4', 'video/webm'];
+
+DROP POLICY IF EXISTS "Public read access for project-videos" ON storage.objects;
+CREATE POLICY "Public read access for project-videos" ON storage.objects
+  FOR SELECT
+  USING (bucket_id = 'project-videos');
+
+DROP POLICY IF EXISTS "Authenticated users can upload own project-videos" ON storage.objects;
+CREATE POLICY "Authenticated users can upload own project-videos" ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'project-videos'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "Users can update own project-videos" ON storage.objects;
+CREATE POLICY "Users can update own project-videos" ON storage.objects
+  FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'project-videos'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  )
+  WITH CHECK (
+    bucket_id = 'project-videos'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "Users can delete own project-videos" ON storage.objects;
+CREATE POLICY "Users can delete own project-videos" ON storage.objects
+  FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'project-videos'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );

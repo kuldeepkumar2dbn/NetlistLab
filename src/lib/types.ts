@@ -158,5 +158,8 @@ export interface PublicProject {
     };
     bom?: BomItem[];
     mediaGallery?: ProjectMediaItem[];
+    videoType?: 'embed' | 'upload' | null;
+    videoUrl?: string | null;
+    videoCaption?: string | null;
   };
 }

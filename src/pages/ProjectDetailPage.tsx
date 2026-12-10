@@ -19,6 +19,7 @@ import {
 import { BlockDetailView } from '../components/engine/BlockDetailView';
 import { BomTableCard } from '../components/engine/BomTableCard';
 import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
+import { ProjectVideoPlayer } from '../components/engine/ProjectVideoPlayer';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectCommunitySection } from '../components/project/ProjectCommunitySection';
 import { ProjectDetailTabs } from '../components/project/ProjectDetailTabs';
@@ -137,6 +138,13 @@ export function ProjectDetailPage() {
           {project.description}
         </p>
       </Card>
+
+      <ProjectVideoPlayer
+        videoType={meta?.videoType}
+        videoUrl={meta?.videoUrl}
+        videoCaption={meta?.videoCaption}
+        title={project.title}
+      />
 
       {meta?.bom && meta.bom.length > 0 && !project.block_values?.bom_table && (
         <BomTableCard items={meta.bom} />
