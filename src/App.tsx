@@ -109,8 +109,17 @@ function RouteFallback() {
 function ProfileRedirect() {
   const { user, profile, isLoading } = useAuth();
   if (isLoading) return <RouteFallback />;
-  if (!user || !profile?.username) return <Navigate to="/login" replace />;
-  return <Navigate to={`/profile/${profile.username}`} replace />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (profile?.username) {
+    return <Navigate to={`/profile/${profile.username}`} replace />;
+  }
+  const emailLocal = (user.email ?? 'builder').split('@')[0] || 'builder';
+  const baseSlug = emailLocal
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const fallbackUsername = `${baseSlug || 'builder'}-${user.id.slice(0, 6)}`;
+  return <Navigate to={`/profile/${fallbackUsername}`} replace />;
 }
 
 export function App() {

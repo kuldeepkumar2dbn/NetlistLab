@@ -12,66 +12,70 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string, authUser?: User | null) => {
     if (!supabase) return;
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, username, display_name, avatar_url, role')
-      .eq('id', userId)
-      .maybeSingle();
-
-    if (!error && data) {
-      setProfile(data as ProfileSummary);
-      return;
-    }
-
-    // If profile row does not exist yet (e.g. first Google OAuth login before trigger ran), auto-upsert default row
-    const resolvedUser = authUser ?? (await supabase.auth.getUser()).data.user;
-    if (resolvedUser && resolvedUser.id === userId) {
-      const emailLocal = (resolvedUser.email ?? 'builder').split('@')[0] || 'builder';
-      const baseSlug = emailLocal
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '-')
-        .replace(/^-|-$/g, '');
-      const fallbackUsername = `${baseSlug || 'builder'}-${userId.slice(0, 6)}`;
-      const meta = (resolvedUser.user_metadata ?? {}) as Record<string, unknown>;
-      const fallbackName =
-        (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
-        (typeof meta.name === 'string' && meta.name.trim()) ||
-        emailLocal;
-      const fallbackAvatar =
-        typeof meta.avatar_url === 'string' && meta.avatar_url.trim()
-          ? meta.avatar_url.trim()
-          : null;
-
-      const { data: upserted } = await supabase
+    try {
+      const { data, error } = await supabase
         .from('profiles')
-        .upsert(
-          {
-            id: userId,
-            email: resolvedUser.email ?? `${fallbackUsername}@users.netlistlab.local`,
-            full_name: fallbackName,
-            display_name: fallbackName,
-            avatar_url: fallbackAvatar,
-            username: fallbackUsername,
-            role: 'user',
-          },
-          { onConflict: 'id' },
-        )
         .select('id, username, display_name, avatar_url, role')
+        .eq('id', userId)
         .maybeSingle();
 
-      if (upserted) {
-        setProfile(upserted as ProfileSummary);
+      if (!error && data) {
+        setProfile(data as ProfileSummary);
         return;
       }
 
-      // Client fallback if DB migration hasn't been applied yet
-      setProfile({
-        id: userId,
-        username: fallbackUsername,
-        display_name: fallbackName,
-        avatar_url: fallbackAvatar,
-        role: 'user',
-      });
+      // If profile row does not exist yet (e.g. first Google OAuth login before trigger ran), auto-upsert default row
+      const resolvedUser = authUser ?? (await supabase.auth.getUser()).data.user;
+      if (resolvedUser && resolvedUser.id === userId) {
+        const emailLocal = (resolvedUser.email ?? 'builder').split('@')[0] || 'builder';
+        const baseSlug = emailLocal
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, '-')
+          .replace(/^-|-$/g, '');
+        const fallbackUsername = `${baseSlug || 'builder'}-${userId.slice(0, 6)}`;
+        const meta = (resolvedUser.user_metadata ?? {}) as Record<string, unknown>;
+        const fallbackName =
+          (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+          (typeof meta.name === 'string' && meta.name.trim()) ||
+          emailLocal;
+        const fallbackAvatar =
+          typeof meta.avatar_url === 'string' && meta.avatar_url.trim()
+            ? meta.avatar_url.trim()
+            : null;
+
+        const { data: upserted } = await supabase
+          .from('profiles')
+          .upsert(
+            {
+              id: userId,
+              email: resolvedUser.email ?? `${fallbackUsername}@users.netlistlab.local`,
+              full_name: fallbackName,
+              display_name: fallbackName,
+              avatar_url: fallbackAvatar,
+              username: fallbackUsername,
+              role: 'user',
+            },
+            { onConflict: 'id' },
+          )
+          .select('id, username, display_name, avatar_url, role')
+          .maybeSingle();
+
+        if (upserted) {
+          setProfile(upserted as ProfileSummary);
+          return;
+        }
+
+        // Client fallback if DB migration hasn't been applied yet
+        setProfile({
+          id: userId,
+          username: fallbackUsername,
+          display_name: fallbackName,
+          avatar_url: fallbackAvatar,
+          role: 'user',
+        });
+      }
+    } catch {
+      // Never leave profile loading stuck on transient errors
     }
   }, []);
 
@@ -82,24 +86,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     let mounted = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      if (data.session?.user) {
-        loadProfile(data.session.user.id, data.session.user).finally(() => {
-          if (mounted) setIsLoading(false);
-        });
-      } else {
-        setIsLoading(false);
-      }
-    });
+    const loadingFallbackTimer = window.setTimeout(() => {
+      if (mounted) setIsLoading(false);
+    }, 5000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        setSession(data.session);
+        setUser(data.session?.user ?? null);
+        if (data.session?.user) {
+          loadProfile(data.session.user.id, data.session.user).finally(() => {
+            if (mounted) {
+              window.clearTimeout(loadingFallbackTimer);
+              setIsLoading(false);
+            }
+          });
+        } else {
+          window.clearTimeout(loadingFallbackTimer);
+          setIsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          window.clearTimeout(loadingFallbackTimer);
+          setIsLoading(false);
+        }
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       if (nextSession?.user) {
-        loadProfile(nextSession.user.id, nextSession.user);
+        const nextUser = nextSession.user;
+        // Defer DB calls out of onAuthStateChange callback to prevent Supabase auth lock deadlocks
+        window.setTimeout(() => {
+          if (mounted) void loadProfile(nextUser.id, nextUser);
+        }, 0);
       } else {
         setProfile(null);
       }
@@ -107,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       mounted = false;
+      window.clearTimeout(loadingFallbackTimer);
       listener.subscription.unsubscribe();
     };
   }, [loadProfile]);
@@ -196,13 +221,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   };
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!supabase) return;
-    const targetUser = user ?? (await supabase.auth.getUser()).data.user;
-    if (targetUser) {
-      await loadProfile(targetUser.id, targetUser);
+    try {
+      const targetUser = user ?? (await supabase.auth.getUser()).data.user;
+      if (targetUser) {
+        await loadProfile(targetUser.id, targetUser);
+      }
+    } catch {
+      // Ignore transient errors
     }
-  };
+  }, [user, loadProfile]);
 
   return (
     <AuthContext.Provider

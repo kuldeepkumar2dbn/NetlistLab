@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Card } from '../components/ui';
@@ -19,9 +19,11 @@ export function AuthCallbackPage() {
   const navigate = useNavigate();
   const { refreshProfile } = useAuth();
   const [statusText, setStatusText] = useState('Completing Google sign-in...');
+  const hasRunRef = useRef(false);
 
   useEffect(() => {
-    let active = true;
+    if (hasRunRef.current) return;
+    hasRunRef.current = true;
 
     async function handleCallback() {
       const oauthError = searchParams.get('error');
@@ -29,9 +31,7 @@ export function AuthCallbackPage() {
       const safeNext = sanitizeNextPath(searchParams.get('next'));
 
       if (oauthError || !supabase) {
-        if (active) {
-          navigate('/login?error=auth_callback_failed', { replace: true });
-        }
+        navigate('/login?error=auth_callback_failed', { replace: true });
         return;
       }
 
@@ -39,39 +39,34 @@ export function AuthCallbackPage() {
         if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) {
-            // If detectSessionInUrl already exchanged the PKCE code, verify user before failing
             const { data: userCheck } = await supabase.auth.getUser();
             if (!userCheck.user) {
-              if (active) navigate('/login?error=auth_callback_failed', { replace: true });
+              navigate('/login?error=auth_callback_failed', { replace: true });
               return;
             }
           }
         } else {
           const { data: userCheck } = await supabase.auth.getUser();
           if (!userCheck.user) {
-            if (active) navigate('/login?error=auth_callback_failed', { replace: true });
+            navigate('/login?error=auth_callback_failed', { replace: true });
             return;
           }
         }
 
-        if (active) {
-          setStatusText('Loading your profile...');
-        }
-        await refreshProfile();
-        if (active) {
-          navigate(safeNext, { replace: true });
-        }
+        setStatusText('Loading your profile...');
+        // Never hang indefinitely if profile sync is slow — 5s timeout fallback
+        await Promise.race([
+          refreshProfile().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 5000)),
+        ]);
+
+        navigate(safeNext, { replace: true });
       } catch {
-        if (active) {
-          navigate('/login?error=auth_callback_failed', { replace: true });
-        }
+        navigate('/login?error=auth_callback_failed', { replace: true });
       }
     }
 
     void handleCallback();
-    return () => {
-      active = false;
-    };
   }, [navigate, refreshProfile, searchParams]);
 
   return (
