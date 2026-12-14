@@ -161,38 +161,107 @@ export function ProfilePage() {
 
     setLoading(true);
     setLoadError(null);
-    supabase
-      .from('profiles')
-      .select(
-        'id, username, display_name, avatar_url, bio, website_url, github_url, linkedin_url, collaboration_status',
-      )
-      .eq('username', cleanUsername)
-      .eq('is_suspended', false)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) {
-          setLoadError('Unable to load this profile right now.');
-        } else if (data) {
-          setProfile({
-            id: data.id as string,
-            username: data.username as string,
-            display_name: (localData.settings.display_name || data.display_name) as string,
-            avatar_url: (localData.settings.avatar_url || data.avatar_url) as string | null,
-            institute: localData.settings.institute || null,
-            bio: (localData.settings.bio || data.bio) as string | null,
-            website_url: (localData.settings.website_url || data.website_url) as string | null,
-            github_url: (localData.settings.github_url || data.github_url) as string | null,
-            linkedin_url: (localData.settings.linkedin_url || data.linkedin_url) as string | null,
-            collaboration_status: (data.collaboration_status as string) || 'open',
-            open_to_opportunities:
-              localData.settings.open_to_opportunities ||
-              data.collaboration_status === 'open',
-          });
-        } else {
-          setProfile(null);
+
+    async function loadSupabaseProfile() {
+      if (!supabase) return;
+
+      const { data, error } = await supabase
+        .from('profiles')
+        .select(
+          'id, username, full_name, display_name, avatar_url, bio, institute, website_url, github_url, linkedin_url, collaboration_status',
+        )
+        .eq('username', cleanUsername)
+        .eq('is_suspended', false)
+        .maybeSingle();
+
+      let row: Record<string, unknown> | null = data as Record<string, unknown> | null;
+
+      // Fallback minimal query if extended profile columns aren't migrated yet
+      if (error) {
+        const minimal = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .eq('username', cleanUsername)
+          .maybeSingle();
+        if (!minimal.error && minimal.data) {
+          row = minimal.data as Record<string, unknown>;
         }
+      }
+
+      if (row) {
+        setProfile({
+          id: row.id as string,
+          username: row.username as string,
+          display_name:
+            (localData.settings.display_name ||
+              (row.display_name as string | null) ||
+              (row.full_name as string | null) ||
+              (row.username as string)) as string,
+          avatar_url: (localData.settings.avatar_url || row.avatar_url || null) as string | null,
+          institute: (localData.settings.institute || row.institute || null) as string | null,
+          bio: (localData.settings.bio || row.bio || '') as string | null,
+          website_url: (localData.settings.website_url || row.website_url || null) as string | null,
+          github_url: (localData.settings.github_url || row.github_url || null) as string | null,
+          linkedin_url: (localData.settings.linkedin_url || row.linkedin_url || null) as string | null,
+          collaboration_status: (row.collaboration_status as string) || 'open',
+          open_to_opportunities:
+            localData.settings.open_to_opportunities ||
+            ((row.collaboration_status as string) || 'open') === 'open',
+        });
         setLoading(false);
-      });
+        return;
+      }
+
+      // Fallback to authenticated user's profile or curated creator profile
+      const matchingProjects = SAMPLE_PROJECTS.filter(
+        (p) => p.status === 'published' && p.author.username.toLowerCase() === cleanUsername,
+      );
+      if (matchingProjects.length > 0 || seedProfile) {
+        const author = matchingProjects[0]?.author;
+        setProfile({
+          id: seedProfile?.id ?? author!.id,
+          username: seedProfile?.username ?? author!.username,
+          display_name:
+            localData.settings.display_name || seedProfile?.display_name || author!.display_name,
+          avatar_url: localData.settings.avatar_url || author?.avatar_url || null,
+          institute:
+            localData.settings.institute || seedProfile?.institute || author?.institute || null,
+          bio:
+            localData.settings.bio ||
+            seedProfile?.bio ||
+            'Builder sharing practical hardware, software, and AI projects.',
+          website_url: localData.settings.website_url || seedProfile?.website_url || null,
+          github_url: localData.settings.github_url || seedProfile?.github_url || null,
+          linkedin_url: localData.settings.linkedin_url || seedProfile?.linkedin_url || null,
+          collaboration_status: localData.settings.collaboration_status || 'open',
+          open_to_opportunities:
+            localData.settings.open_to_opportunities ||
+            (seedProfile?.open_to_opportunities ??
+              (localData.settings.collaboration_status || 'open') === 'open'),
+        });
+        setRawProjects(matchingProjects);
+      } else if (authProfile && authProfile.username.toLowerCase() === cleanUsername) {
+        setProfile({
+          id: authProfile.id,
+          username: authProfile.username,
+          display_name: localData.settings.display_name || authProfile.display_name,
+          avatar_url: localData.settings.avatar_url || authProfile.avatar_url,
+          institute: localData.settings.institute || null,
+          bio: localData.settings.bio || '',
+          website_url: localData.settings.website_url || null,
+          github_url: localData.settings.github_url || null,
+          linkedin_url: localData.settings.linkedin_url || null,
+          collaboration_status: localData.settings.collaboration_status || 'open',
+          open_to_opportunities: localData.settings.open_to_opportunities,
+        });
+        setRawProjects([]);
+      } else {
+        setProfile(null);
+      }
+      setLoading(false);
+    }
+
+    void loadSupabaseProfile();
   }, [username, authProfile]);
 
   useEffect(() => {

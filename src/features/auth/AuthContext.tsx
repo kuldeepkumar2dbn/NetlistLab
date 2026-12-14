@@ -10,7 +10,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<ProfileSummary | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(isSupabaseConfigured);
 
-  const loadProfile = useCallback(async (userId: string) => {
+  const loadProfile = useCallback(async (userId: string, authUser?: User | null) => {
     if (!supabase) return;
     const { data, error } = await supabase
       .from('profiles')
@@ -20,6 +20,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (!error && data) {
       setProfile(data as ProfileSummary);
+      return;
+    }
+
+    // If profile row does not exist yet (e.g. first Google OAuth login before trigger ran), auto-upsert default row
+    const resolvedUser = authUser ?? (await supabase.auth.getUser()).data.user;
+    if (resolvedUser && resolvedUser.id === userId) {
+      const emailLocal = (resolvedUser.email ?? 'builder').split('@')[0] || 'builder';
+      const baseSlug = emailLocal
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/^-|-$/g, '');
+      const fallbackUsername = `${baseSlug || 'builder'}-${userId.slice(0, 6)}`;
+      const meta = (resolvedUser.user_metadata ?? {}) as Record<string, unknown>;
+      const fallbackName =
+        (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+        (typeof meta.name === 'string' && meta.name.trim()) ||
+        emailLocal;
+      const fallbackAvatar =
+        typeof meta.avatar_url === 'string' && meta.avatar_url.trim()
+          ? meta.avatar_url.trim()
+          : null;
+
+      const { data: upserted } = await supabase
+        .from('profiles')
+        .upsert(
+          {
+            id: userId,
+            email: resolvedUser.email ?? `${fallbackUsername}@users.netlistlab.local`,
+            full_name: fallbackName,
+            display_name: fallbackName,
+            avatar_url: fallbackAvatar,
+            username: fallbackUsername,
+            role: 'user',
+          },
+          { onConflict: 'id' },
+        )
+        .select('id, username, display_name, avatar_url, role')
+        .maybeSingle();
+
+      if (upserted) {
+        setProfile(upserted as ProfileSummary);
+        return;
+      }
+
+      // Client fallback if DB migration hasn't been applied yet
+      setProfile({
+        id: userId,
+        username: fallbackUsername,
+        display_name: fallbackName,
+        avatar_url: fallbackAvatar,
+        role: 'user',
+      });
     }
   }, []);
 
@@ -35,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(data.session);
       setUser(data.session?.user ?? null);
       if (data.session?.user) {
-        loadProfile(data.session.user.id).finally(() => {
+        loadProfile(data.session.user.id, data.session.user).finally(() => {
           if (mounted) setIsLoading(false);
         });
       } else {
@@ -47,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
       if (nextSession?.user) {
-        loadProfile(nextSession.user.id);
+        loadProfile(nextSession.user.id, nextSession.user);
       } else {
         setProfile(null);
       }
@@ -145,7 +197,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (user) await loadProfile(user.id);
+    if (!supabase) return;
+    const targetUser = user ?? (await supabase.auth.getUser()).data.user;
+    if (targetUser) {
+      await loadProfile(targetUser.id, targetUser);
+    }
   };
 
   return (
