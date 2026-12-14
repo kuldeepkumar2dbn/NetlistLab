@@ -1,19 +1,60 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Flame, Layers, Plus, Trophy } from 'lucide-react';
+import { ArrowRight, Flame, Layers, Megaphone, Plus, Trophy } from 'lucide-react';
 import { HeroShowcaseBanner } from '../components/home/HeroShowcaseBanner';
 import { CategoryIcon } from '../components/project/CategoryIcon';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { Badge, Button, Card } from '../components/ui';
 import { ACTIVE_BUILD_CHALLENGES, CURATED_COLLECTIONS } from '../config/discovery';
 import { getCategories, getPublishedProjects } from '../features/projects/projectService';
+import { fetchSiteBanners, type SiteBannerItem } from '../lib/admin-service';
 
 export function HomePage() {
   const categories = getCategories();
   const { items: trendingProjects } = getPublishedProjects({ sort: 'trending', pageSize: 6 });
   const activeChallenges = ACTIVE_BUILD_CHALLENGES.filter((c) => c.isActive);
+  const [noticeBanner, setNoticeBanner] = useState<SiteBannerItem | null>(null);
+
+  useEffect(() => {
+    fetchSiteBanners()
+      .then((banners) => {
+        const notice = banners.find((b) => b.slot === 'notice_bar' && b.isActive);
+        setNoticeBanner(notice ?? null);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div>
+      {noticeBanner && (
+        <div className="border-b border-primary/25 bg-primary/10 px-4 py-2 text-xs">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 sm:px-6 lg:px-8">
+            <div className="flex items-center gap-2 font-medium text-foreground">
+              <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <span>{noticeBanner.message}</span>
+            </div>
+            {noticeBanner.ctaLabel && noticeBanner.ctaUrl && (
+              noticeBanner.ctaUrl.startsWith('/') ? (
+                <Link
+                  to={noticeBanner.ctaUrl}
+                  className="shrink-0 font-semibold text-primary hover:underline"
+                >
+                  {noticeBanner.ctaLabel} →
+                </Link>
+              ) : (
+                <a
+                  href={noticeBanner.ctaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 font-semibold text-primary hover:underline"
+                >
+                  {noticeBanner.ctaLabel} →
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      )}
       {/* Compact Top Intro Strip + Split Showcase Banner Carousel */}
       <section className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
         <div className="mb-4 flex flex-col justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center">

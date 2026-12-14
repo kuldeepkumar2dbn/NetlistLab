@@ -18,12 +18,17 @@ CREATE TABLE IF NOT EXISTS public.site_banners (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   slot TEXT UNIQUE NOT NULL CHECK (slot IN ('notice_bar', 'trending_marquee', 'promo_banner')),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  title TEXT,
   message TEXT NOT NULL,
   cta_label TEXT,
   cta_url TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 -- Seed default banner rows idempotently
 INSERT INTO public.site_banners (slot, is_active, message, cta_label, cta_url)

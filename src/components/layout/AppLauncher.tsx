@@ -1,12 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Grip } from 'lucide-react';
-import { APP_LAUNCHER_ITEMS } from '../../config/navigation';
+import { Grip, Shield } from 'lucide-react';
+import { APP_LAUNCHER_ITEMS, type AppLauncherItem } from '../../config/navigation';
+import { useAuth } from '../../features/auth/useAuth';
 
 export function AppLauncher() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const { profile } = useAuth();
+
+  const items: AppLauncherItem[] =
+    profile?.role === 'admin'
+      ? [
+          ...APP_LAUNCHER_ITEMS,
+          {
+            title: 'Admin Portal',
+            href: '/admin',
+            icon: Shield,
+            subtitle: 'Moderation & Banners',
+          },
+        ]
+      : APP_LAUNCHER_ITEMS;
 
   useEffect(() => {
     setOpen(false);
@@ -66,7 +81,7 @@ export function AppLauncher() {
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2 p-3">
-            {APP_LAUNCHER_ITEMS.map((item) => {
+            {items.map((item) => {
               const Icon = item.icon;
               const isActive =
                 location.pathname === item.href ||

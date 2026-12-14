@@ -261,6 +261,45 @@ export async function toggleFeaturedProjectAction(
   });
 }
 
+export async function reorderFeaturedProjectsAction(
+  orderedIds: string[],
+): Promise<void> {
+  const adminId = await verifyAdminSession();
+
+  const sb = supabase;
+  if (isSupabaseConfigured && sb) {
+    await Promise.all(
+      orderedIds.map((id, idx) =>
+        sb
+          .from('projects')
+          .update({ featured_order: idx })
+          .eq('id', id),
+      ),
+    );
+    await sb.from('admin_audit_logs').insert({
+      admin_id: adminId,
+      action: 'project:reorder_featured',
+      target_type: 'project',
+      target_id: orderedIds.join(','),
+      details: { count: orderedIds.length },
+    });
+  }
+
+  const overrides = readLocalModeration();
+  orderedIds.forEach((id, idx) => {
+    const current = overrides[id] ?? { status: 'approved' as ModerationStatus, isFeatured: true };
+    overrides[id] = { ...current, isFeatured: true, featuredOrder: idx };
+  });
+  writeLocalModeration(overrides);
+  appendLocalAudit({
+    adminId,
+    action: 'project:reorder_featured',
+    targetType: 'project',
+    targetId: `${orderedIds.length} featured items`,
+    details: { orderedIds },
+  });
+}
+
 export async function deleteAdminProjectAction(projectId: string): Promise<void> {
   const adminId = await verifyAdminSession();
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -11,7 +12,9 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { ProjectVideoPlayer } from '../../components/engine/ProjectVideoPlayer';
 import { Badge, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
+import { scanForLeakedSecrets } from '../../lib/security';
 import {
   deleteAdminProjectAction,
   fetchAdminProjects,
@@ -36,6 +39,7 @@ export function AdminModerationPage() {
   const [query, setQuery] = useState('');
   const [inspecting, setInspecting] = useState<AdminProjectItem | null>(null);
   const [rejectNote, setRejectNote] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<AdminProjectItem | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -59,6 +63,10 @@ export function AdminModerationPage() {
   }, [projects, statusTab, query]);
 
   async function handleModerate(projectId: string, status: ModerationStatus, note?: string) {
+    if (status === 'rejected' && (!note || note.trim().length < 3)) {
+      setFeedback('Please provide a moderation note before rejecting a project.');
+      return;
+    }
     setBusyId(projectId);
     setFeedback(null);
     try {
@@ -101,6 +109,7 @@ export function AdminModerationPage() {
       await deleteAdminProjectAction(projectId);
       setProjects((prev) => prev.filter((p) => p.id !== projectId));
       if (inspecting?.id === projectId) setInspecting(null);
+      setDeleteTarget(null);
       setFeedback('Project deleted.');
     } finally {
       setBusyId(null);
@@ -294,15 +303,39 @@ export function AdminModerationPage() {
                 </a>
               )}
 
+              {inspecting.videoUrl && (
+                <ProjectVideoPlayer
+                  videoUrl={inspecting.videoUrl}
+                  title={inspecting.title}
+                />
+              )}
+
+              {(() => {
+                const secretScan = scanForLeakedSecrets(`${inspecting.title}\n${inspecting.summary}`);
+                if (!secretScan.hasSecrets) return null;
+                return (
+                  <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-300">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <p className="font-semibold">Security Scan Warning</p>
+                      <p className="mt-0.5">
+                        Detected potential secret pattern:{' '}
+                        {secretScan.findings.map((f) => `${f.type} (${f.maskedMatch})`).join(', ')}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="space-y-2 border-t border-border pt-4">
                 <label className="block font-medium text-foreground">
-                  Moderation Note (for Reject / Flag)
+                  Moderation Note (required for Reject)
                 </label>
                 <textarea
                   value={rejectNote}
                   onChange={(e) => setRejectNote(e.target.value)}
                   rows={3}
-                  placeholder="Optional reason for rejection or flag..."
+                  placeholder="Reason for rejection or flag..."
                   className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
                 />
 
@@ -333,7 +366,7 @@ export function AdminModerationPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleDelete(inspecting.id)}
+                    onClick={() => setDeleteTarget(inspecting)}
                     leftIcon={<Trash2 className="h-3.5 w-3.5 text-red-500" />}
                   >
                     Delete
@@ -342,6 +375,36 @@ export function AdminModerationPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <Card padding="lg" className="w-full max-w-md space-y-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-foreground">Confirm Project Deletion</h3>
+            <p className="text-xs leading-relaxed text-foreground-secondary">
+              Are you sure you want to permanently delete{' '}
+              <strong className="text-foreground">{deleteTarget.title}</strong>? This action is
+              logged in the admin audit log.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="outline" onClick={() => setDeleteTarget(null)}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={busyId === deleteTarget.id}
+                onClick={() => handleDelete(deleteTarget.id)}
+              >
+                Delete Permanently
+              </Button>
+            </div>
+          </Card>
         </div>
       )}
     </div>
