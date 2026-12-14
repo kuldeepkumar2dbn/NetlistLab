@@ -808,21 +808,35 @@ export function SubmitProjectPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <Button
-                  variant="outline"
-                  isLoading={isSubmitting}
-                  onClick={() => handleSubmit('draft')}
-                >
-                  Save as Draft
-                </Button>
-                <Button
-                  type="submit"
-                  isLoading={isSubmitting}
-                  leftIcon={<Send className="h-4 w-4" />}
-                >
-                  Submit for Review
-                </Button>
+              <div className="flex flex-col items-end justify-between gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+                <p className="text-xs text-muted">
+                  By publishing, you confirm your project and media (up to 100 MB) follow
+                  NetlistLab&apos;s{' '}
+                  <Link to="/terms" className="font-medium text-primary hover:underline">
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="font-medium text-primary hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  <Button
+                    variant="outline"
+                    isLoading={isSubmitting}
+                    onClick={() => handleSubmit('draft')}
+                  >
+                    Save as Draft
+                  </Button>
+                  <Button
+                    type="submit"
+                    isLoading={isSubmitting}
+                    leftIcon={<Send className="h-4 w-4" />}
+                  >
+                    Submit for Review
+                  </Button>
+                </div>
               </div>
             </form>
           )}

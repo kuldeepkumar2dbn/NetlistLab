@@ -9,6 +9,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   isConfigured: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signInWithGoogle: (nextPath?: string) => Promise<{ error: string | null }>;
   signUp: (params: {
     email: string;
     password: string;

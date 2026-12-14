@@ -24,10 +24,10 @@ export function Footer() {
             Contact
           </Link>
           <Link to="/privacy" className="transition-colors hover:text-foreground">
-            Privacy
+            Privacy Policy
           </Link>
           <Link to="/terms" className="transition-colors hover:text-foreground">
-            Terms
+            Terms &amp; Conditions
           </Link>
         </nav>
       </div>

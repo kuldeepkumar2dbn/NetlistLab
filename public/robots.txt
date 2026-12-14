@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /auth/
+Disallow: /api/
+
+Sitemap: https://netlist-lab.vercel.app/sitemap.xml

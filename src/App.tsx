@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
+import { RequireAuth } from './components/auth/RequireAuth';
 import { Skeleton } from './components/ui';
 import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
@@ -11,6 +12,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { ExploreProjectsPage } from './pages/ExploreProjectsPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
@@ -61,6 +63,12 @@ const CommunityPage = lazy(() =>
 const CommunityThreadPage = lazy(() =>
   import('./pages/CommunityThreadPage').then((m) => ({ default: m.CommunityThreadPage })),
 );
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
 );
@@ -78,6 +86,15 @@ const AdminCategoriesPage = lazy(() =>
 );
 const AdminReportsPage = lazy(() =>
   import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage })),
+);
+const AdminModerationPage = lazy(() =>
+  import('./pages/admin/AdminModerationPage').then((m) => ({ default: m.AdminModerationPage })),
+);
+const AdminBannersPage = lazy(() =>
+  import('./pages/admin/AdminBannersPage').then((m) => ({ default: m.AdminBannersPage })),
+);
+const AdminAuditPage = lazy(() =>
+  import('./pages/admin/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })),
 );
 
 function RouteFallback() {
@@ -115,8 +132,22 @@ export function App() {
               <Route path="/news/:slug" element={<NewsPage />} />
               <Route path="/community" element={<CommunityPage />} />
               <Route path="/community/:slug" element={<CommunityThreadPage />} />
-              <Route path="/submit" element={<SubmitProjectPage />} />
-              <Route path="/submit-project" element={<SubmitProjectPage />} />
+              <Route
+                path="/submit"
+                element={
+                  <RequireAuth>
+                    <SubmitProjectPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/submit-project"
+                element={
+                  <RequireAuth>
+                    <SubmitProjectPage />
+                  </RequireAuth>
+                }
+              />
               <Route path="/profile" element={<ProfileRedirect />} />
               <Route path="/profile/:username" element={<ProfilePage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -150,30 +181,25 @@ export function App() {
                   />
                 }
               />
-              <Route
-                path="/privacy"
-                element={
-                  <PlaceholderPage
-                    title="Privacy Policy"
-                    description="We collect only the account and project data needed to host your public portfolio and builds."
-                    phase="Legal"
-                  />
-                }
-              />
-              <Route
-                path="/terms"
-                element={
-                  <PlaceholderPage
-                    title="Terms of Service"
-                    description="Guidelines for publishing open-source hardware, software, and AI projects on NetlistLab."
-                    phase="Legal"
-                  />
-                }
-              />
+              <Route path="/privacy" element={<PrivacyPolicyPage />} />
+              <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/auth/callback" element={<AuthCallbackPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/admin" element={<AdminLayout />}>
+              <Route
+                path="/admin"
+                element={
+                  <RequireAuth requireAdmin>
+                    <AdminLayout />
+                  </RequireAuth>
+                }
+              >
                 <Route index element={<AdminOverviewPage />} />
+                <Route path="moderation" element={<AdminModerationPage />} />
+                <Route path="banners" element={<AdminBannersPage />} />
+                <Route path="audit" element={<AdminAuditPage />} />
                 <Route path="projects" element={<AdminProjectsPage />} />
                 <Route path="users" element={<AdminUsersPage />} />
                 <Route path="categories" element={<AdminCategoriesPage />} />

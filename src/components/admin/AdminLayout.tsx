@@ -2,10 +2,13 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Flag,
   FolderKanban,
+  History,
   LayoutDashboard,
   Lock,
+  Megaphone,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
@@ -13,6 +16,9 @@ import { useAuth } from '../../features/auth/useAuth';
 
 const adminNav = [
   { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+  { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false },
+  { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false },
+  { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false },
   { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false },
   { to: '/admin/users', label: 'Users', icon: <Users className="h-4 w-4" />, end: false },
   { to: '/admin/categories', label: 'Categories & Engine', icon: <Settings2 className="h-4 w-4" />, end: false },

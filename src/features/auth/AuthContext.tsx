@@ -59,6 +59,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadProfile]);
 
+  const signInWithGoogle = async (nextPath = '/') => {
+    if (!supabase) {
+      return { error: 'Backend authentication is not configured yet (.env missing).' };
+    }
+    const safeNext =
+      nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/';
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (error) {
+      return { error: error.message };
+    }
+    return { error: null };
+  };
+
   const signIn = async (email: string, password: string) => {
     if (!supabase) {
       return { error: 'Backend authentication is not configured yet (.env missing).' };
@@ -140,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isConfigured: isSupabaseConfigured,
         signIn,
+        signInWithGoogle,
         signUp,
         signOut,
         requestPasswordReset,
