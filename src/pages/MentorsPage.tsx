@@ -1,13 +1,38 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, GraduationCap, MessageCircle, Plus } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GraduationCap, ImagePlus, MessageCircle, Plus, X } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
 import {
   fetchApprovedMentors,
   submitMentorApplication,
+  uploadMentorAvatar,
   type MentorApplicationItem,
 } from '../lib/community-admin-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'M';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
+
+function MentorAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string }) {
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name}
+        className="h-12 w-12 shrink-0 rounded-full border border-border object-cover"
+      />
+    );
+  }
+  return (
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-sm font-bold text-primary">
+      {getInitials(name)}
+    </div>
+  );
+}
 
 export function MentorsPage() {
   const { user, profile } = useAuth();
@@ -28,6 +53,8 @@ export function MentorsPage() {
   const [featuredProjectsText, setFeaturedProjectsText] = useState('');
   const [portfolioUrl, setPortfolioUrl] = useState('');
   const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [bio, setBio] = useState('');
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applySuccess, setApplySuccess] = useState<string | null>(null);
@@ -43,7 +70,26 @@ export function MentorsPage() {
     if (profile?.display_name && !fullName) {
       setFullName(profile.display_name);
     }
-  }, [profile?.display_name, fullName]);
+    if (profile?.avatar_url && !avatarUrl) {
+      setAvatarUrl(profile.avatar_url);
+    }
+  }, [profile?.display_name, profile?.avatar_url, fullName, avatarUrl]);
+
+  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setApplyError(null);
+    setUploadingAvatar(true);
+    try {
+      const publicUrl = await uploadMentorAvatar(file);
+      setAvatarUrl(publicUrl);
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : 'Unable to upload profile photo.');
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
+    }
+  }
 
   async function handleSendRequest() {
     setFeedback(null);
@@ -93,6 +139,7 @@ export function MentorsPage() {
         featuredProjects,
         portfolioUrl: portfolioUrl || undefined,
         linkedinUrl: linkedinUrl || undefined,
+        avatarUrl: avatarUrl || undefined,
         bio,
       });
       setApplySuccess('Application submitted! Our Admins & Sub-Admins will review your profile shortly.');
@@ -159,9 +206,12 @@ export function MentorsPage() {
                     <Badge variant="success">Approved Mentor</Badge>
                     <Badge variant="primary">{m.domain}</Badge>
                   </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-foreground">{m.fullName}</h2>
-                    <p className="text-xs font-medium text-muted">{m.headline}</p>
+                  <div className="flex items-center gap-3">
+                    <MentorAvatar name={m.fullName} avatarUrl={m.avatarUrl} />
+                    <div className="min-w-0">
+                      <h2 className="truncate text-lg font-semibold text-foreground">{m.fullName}</h2>
+                      <p className="truncate text-xs font-medium text-muted">{m.headline}</p>
+                    </div>
                   </div>
                   <p className="text-xs text-foreground-secondary">
                     <span className="font-semibold text-foreground">Qualifications:</span> {m.qualifications} · {m.experienceYears} yrs exp
@@ -282,6 +332,51 @@ export function MentorsPage() {
                 {applySuccess}
               </p>
             )}
+
+            {/* Profile Photo Upload */}
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface-subtle p-3.5">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={fullName || 'Mentor preview'}
+                  className="h-14 w-14 shrink-0 rounded-full border border-border object-cover"
+                />
+              ) : (
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-base font-bold text-primary">
+                  {getInitials(fullName || profile?.display_name || 'M')}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-xs font-semibold text-foreground">
+                  Profile Photo (JPG, PNG, WebP · max 3 MB)
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50">
+                    <ImagePlus className="h-3.5 w-3.5 text-primary" />
+                    <span>{uploadingAvatar ? 'Uploading...' : 'Upload Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={uploadingAvatar}
+                      onChange={handleAvatarUpload}
+                    />
+                  </label>
+                  {avatarUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<X className="h-3.5 w-3.5" />}
+                      onClick={() => setAvatarUrl('')}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input label="Full Name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />

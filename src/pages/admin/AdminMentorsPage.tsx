@@ -8,6 +8,30 @@ import {
   type MentorStatus,
 } from '../../lib/community-admin-service';
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'M';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
+
+function MentorAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string }) {
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name}
+        className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
+      />
+    );
+  }
+  return (
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-primary/10 text-xs font-bold text-primary">
+      {getInitials(name)}
+    </div>
+  );
+}
+
 export function AdminMentorsPage() {
   const [items, setItems] = useState<MentorApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,24 +125,27 @@ export function AdminMentorsPage() {
           {filtered.map((app) => (
             <Card key={app.id} padding="lg" className="space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-bold text-foreground">{app.fullName}</h2>
-                    <Badge variant="primary">{app.domain}</Badge>
-                    <Badge
-                      variant={
-                        app.status === 'approved'
-                          ? 'success'
-                          : app.status === 'rejected'
-                            ? 'warning'
-                            : 'neutral'
-                      }
-                      className="capitalize"
-                    >
-                      {app.status}
-                    </Badge>
+                <div className="flex items-start gap-3">
+                  <MentorAvatar name={app.fullName} avatarUrl={app.avatarUrl} />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-foreground">{app.fullName}</h2>
+                      <Badge variant="primary">{app.domain}</Badge>
+                      <Badge
+                        variant={
+                          app.status === 'approved'
+                            ? 'success'
+                            : app.status === 'rejected'
+                              ? 'warning'
+                              : 'neutral'
+                        }
+                        className="capitalize"
+                      >
+                        {app.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-sm text-foreground-secondary">{app.headline}</p>
                   </div>
-                  <p className="mt-0.5 text-sm text-foreground-secondary">{app.headline}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
@@ -214,11 +241,14 @@ export function AdminMentorsPage() {
                 key={m.id}
                 className="flex items-center justify-between rounded-xl border border-border bg-surface-subtle p-3 text-xs"
               >
-                <div>
-                  <p className="font-semibold text-foreground">{m.fullName}</p>
-                  <p className="text-muted">
-                    {m.domain} · {m.experienceYears} yrs
-                  </p>
+                <div className="flex items-center gap-3">
+                  <MentorAvatar name={m.fullName} avatarUrl={m.avatarUrl} />
+                  <div>
+                    <p className="font-semibold text-foreground">{m.fullName}</p>
+                    <p className="text-muted">
+                      {m.domain} · {m.experienceYears} yrs
+                    </p>
+                  </div>
                 </div>
                 <Badge variant="success">Live</Badge>
               </div>

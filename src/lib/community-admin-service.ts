@@ -1,6 +1,7 @@
 import { NEWS_ARTICLES } from '../config/news-data';
 import { verifyAdminSession } from './admin-service';
 import { getAuthenticatedUserId } from './auth-session';
+import { ALLOWED_IMAGE_MIME_TYPES, compressImageFile } from './image-upload';
 import { sanitizeExternalUrl, sanitizeTextInput } from './security';
 import { isSupabaseConfigured, supabase } from './supabase';
 
@@ -518,6 +519,7 @@ export interface MentorApplicationItem {
   featuredProjects: string[];
   portfolioUrl?: string;
   linkedinUrl?: string;
+  avatarUrl?: string;
   bio: string;
   status: MentorStatus;
   reviewedBy?: string | null;
@@ -584,6 +586,7 @@ function mapMentorRow(row: Record<string, unknown>): MentorApplicationItem {
     featuredProjects,
     portfolioUrl: row.portfolio_url ? String(row.portfolio_url) : undefined,
     linkedinUrl: row.linkedin_url ? String(row.linkedin_url) : undefined,
+    avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
     bio: String(row.bio ?? ''),
     status: (row.status as MentorStatus) ?? 'pending',
     reviewedBy: row.reviewed_by ? String(row.reviewed_by) : null,
@@ -633,6 +636,46 @@ export async function fetchAllMentorApplications(): Promise<MentorApplicationIte
   return readLocalMentors();
 }
 
+export const MENTOR_AVATARS_BUCKET = 'mentor-avatars';
+export const MAX_MENTOR_AVATAR_BYTES = 3 * 1024 * 1024; // 3 MB
+
+export async function uploadMentorAvatar(file: File): Promise<string> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) throw new Error('Please log in to upload a profile photo.');
+
+  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+    throw new Error('Only JPG, PNG, and WebP images are supported.');
+  }
+  if (file.size > MAX_MENTOR_AVATAR_BYTES) {
+    throw new Error('Profile photo must be 3 MB or smaller.');
+  }
+
+  const { blob, dataUrl, contentType } = await compressImageFile(file, 600, 0.85);
+  const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+  const filePath = `${userId}/${crypto.randomUUID()}.${ext}`;
+
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.storage
+      .from(MENTOR_AVATARS_BUCKET)
+      .upload(filePath, blob, {
+        contentType,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (error) {
+      throw new Error(error.message || 'Failed to upload profile photo.');
+    }
+
+    const { data: pub } = supabase.storage.from(MENTOR_AVATARS_BUCKET).getPublicUrl(filePath);
+    if (pub?.publicUrl) {
+      return pub.publicUrl;
+    }
+  }
+
+  return dataUrl;
+}
+
 export async function submitMentorApplication(input: {
   fullName: string;
   headline: string;
@@ -643,6 +686,7 @@ export async function submitMentorApplication(input: {
   featuredProjects: string[];
   portfolioUrl?: string;
   linkedinUrl?: string;
+  avatarUrl?: string;
   bio: string;
 }): Promise<MentorApplicationItem> {
   const userId = await getAuthenticatedUserId();
@@ -673,6 +717,12 @@ export async function submitMentorApplication(input: {
     safeLinkedinUrl = validated;
   }
 
+  const safeAvatarUrl =
+    input.avatarUrl?.trim() &&
+    (input.avatarUrl.startsWith('data:image/') || sanitizeExternalUrl(input.avatarUrl))
+      ? input.avatarUrl.trim()
+      : undefined;
+
   const featuredProjects = input.featuredProjects
     .map((p) => sanitizeTextInput(p, 200))
     .filter(Boolean)
@@ -694,6 +744,7 @@ export async function submitMentorApplication(input: {
       featured_projects: featuredProjects,
       portfolio_url: safePortfolioUrl ?? null,
       linkedin_url: safeLinkedinUrl ?? null,
+      avatar_url: safeAvatarUrl ?? null,
       bio,
       status: 'pending',
     });
@@ -713,6 +764,7 @@ export async function submitMentorApplication(input: {
     featuredProjects,
     portfolioUrl: safePortfolioUrl,
     linkedinUrl: safeLinkedinUrl,
+    avatarUrl: safeAvatarUrl,
     bio,
     status: 'pending',
     createdAt,
