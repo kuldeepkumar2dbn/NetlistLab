@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -46,6 +46,7 @@ import {
   toggleProjectBookmark,
 } from '../features/portfolio/portfolioService';
 import { getProjectBySlug, getRelatedProjects } from '../features/projects/projectService';
+import { recordProjectView } from '../lib/banner-service';
 import { isValidHttpUrl } from '../lib/validation';
 
 export function ProjectDetailPage() {
@@ -61,6 +62,7 @@ export function ProjectDetailPage() {
   const [savedLists, setSavedLists] = useState<string[]>([]);
 
   const project = getProjectBySlug(slug);
+  const trackedViewIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!project) return;
@@ -68,6 +70,10 @@ export function ProjectDetailPage() {
       setBookmarked(ids.includes(project.id));
     });
     setSavedLists(getSavedBookmarkLists(project.id));
+    if (trackedViewIdRef.current !== project.id) {
+      trackedViewIdRef.current = project.id;
+      recordProjectView(project.id).catch(() => {});
+    }
   }, [project, user?.id]);
 
   async function handleToggleBookmark() {

@@ -1,11 +1,26 @@
 -- 005_banner_sections_and_ads.sql
--- Extend public.site_banners for Explore & News banner placements,
--- add 24h trending view tracking on public.projects, and configure
--- the public 'banner-images' storage bucket for admin ad uploads.
+-- Ensure view-tracking columns exist on public.projects, extend public.site_banners
+-- for Explore & News banner placements, add 24h trending view tracking & RPCs,
+-- and configure the public 'banner-images' storage bucket for admin ad uploads.
+
+-- 0. Ensure required view & ranking columns exist on public.projects before any function/query
+ALTER TABLE public.projects
+  ADD COLUMN IF NOT EXISTS view_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS views_24h INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS rating_avg NUMERIC(3,2) NOT NULL DEFAULT 0.00,
+  ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 -- 1. Extend public.site_banners safely
 ALTER TABLE public.site_banners ALTER COLUMN slot DROP NOT NULL;
 
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS title TEXT;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS subtitle TEXT;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS message TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS cta_label TEXT;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS cta_url TEXT;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS updated_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS placement TEXT NOT NULL DEFAULT 'explore'
   CHECK (placement IN ('explore', 'news'));
 ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS banner_type TEXT NOT NULL DEFAULT 'custom_ad'
@@ -14,7 +29,6 @@ ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS project_id UUID REFEREN
 ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS image_url TEXT;
 ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS link_url TEXT;
 ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE public.site_banners ADD COLUMN IF NOT EXISTS subtitle TEXT;
 
 -- Make message optional for auto/project-linked banner slides
 ALTER TABLE public.site_banners ALTER COLUMN message SET DEFAULT '';
@@ -36,8 +50,6 @@ WHERE NOT EXISTS (
 );
 
 -- 2. 24-hour view tracking on public.projects
-ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS views_24h INTEGER NOT NULL DEFAULT 0;
-
 CREATE TABLE IF NOT EXISTS public.project_views (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
@@ -58,6 +70,26 @@ DROP POLICY IF EXISTS "project_views_admin_select" ON public.project_views;
 CREATE POLICY "project_views_admin_select" ON public.project_views
   FOR SELECT
   USING (public.is_admin());
+
+-- RPC to safely increment view_count / views_24h and log a timestamped view
+CREATE OR REPLACE FUNCTION public.increment_project_view(target_project_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  UPDATE public.projects
+  SET
+    view_count = COALESCE(view_count, 0) + 1,
+    views_24h = COALESCE(views_24h, 0) + 1
+  WHERE id = target_project_id;
+
+  IF FOUND THEN
+    INSERT INTO public.project_views (project_id, viewed_at)
+    VALUES (target_project_id, NOW());
+  END IF;
+END;
+$$;
 
 -- RPC to fetch top trending projects over the last 24 hours (with graceful fallback)
 CREATE OR REPLACE FUNCTION public.get_trending_projects_24h(limit_count INTEGER DEFAULT 6)
@@ -87,17 +119,17 @@ AS $$
     p.title,
     p.summary,
     NULL::TEXT AS thumbnail_url,
-    p.view_count,
-    GREATEST(COALESCE(rv.cnt, 0), p.views_24h::BIGINT) AS views_24h_count,
-    p.rating_avg
+    COALESCE(p.view_count, 0) AS view_count,
+    GREATEST(COALESCE(rv.cnt, 0), COALESCE(p.views_24h, 0)::BIGINT) AS views_24h_count,
+    COALESCE(p.rating_avg, 0.00) AS rating_avg
   FROM public.projects p
   LEFT JOIN recent_views rv ON rv.project_id = p.id
   WHERE p.moderation_status = 'approved'
   ORDER BY
-    GREATEST(COALESCE(rv.cnt, 0), p.views_24h::BIGINT) DESC,
-    p.view_count DESC,
-    p.rating_avg DESC,
-    p.published_at DESC NULLS LAST
+    GREATEST(COALESCE(rv.cnt, 0), COALESCE(p.views_24h, 0)::BIGINT) DESC,
+    COALESCE(p.view_count, 0) DESC,
+    COALESCE(p.rating_avg, 0.00) DESC,
+    p.created_at DESC NULLS LAST
   LIMIT GREATEST(limit_count, 1);
 $$;
 

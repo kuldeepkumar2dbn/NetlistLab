@@ -309,6 +309,20 @@ export async function uploadBannerImage(file: File): Promise<string> {
   return dataUrl;
 }
 
+export async function recordProjectView(projectId: string): Promise<void> {
+  if (!projectId || !isSupabaseConfigured || !supabase) return;
+  try {
+    const { error } = await supabase.rpc('increment_project_view', {
+      target_project_id: projectId,
+    });
+    if (error) {
+      await supabase.from('project_views').insert({ project_id: projectId });
+    }
+  } catch {
+    // Never fail page load on view-tracking errors
+  }
+}
+
 export async function fetchTrendingProjects24h(limit = 6): Promise<TrendingProject24hItem[]> {
   if (isSupabaseConfigured && supabase) {
     try {
@@ -327,6 +341,29 @@ export async function fetchTrendingProjects24h(limit = 6): Promise<TrendingProje
           ratingAvg: Number(row.rating_avg ?? 0),
         }));
       }
+
+      // Direct table query fallback sorted by views_24h, view_count, created_at DESC
+      const { data: rows, error: queryErr } = await supabase
+        .from('projects')
+        .select('id, slug, title, summary, view_count, views_24h, rating_avg, created_at')
+        .eq('moderation_status', 'approved')
+        .order('views_24h', { ascending: false })
+        .order('view_count', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (!queryErr && Array.isArray(rows) && rows.length > 0) {
+        return rows.map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          slug: String(row.slug),
+          title: String(row.title),
+          summary: String(row.summary ?? ''),
+          thumbnailUrl: null,
+          viewCount: Number(row.view_count ?? 0),
+          views24hCount: Number(row.views_24h ?? row.view_count ?? 0),
+          ratingAvg: Number(row.rating_avg ?? 0),
+        }));
+      }
     } catch {
       // Fall back to local catalog
     }
@@ -339,8 +376,8 @@ export async function fetchTrendingProjects24h(limit = 6): Promise<TrendingProje
     title: p.title,
     summary: p.summary,
     thumbnailUrl: p.thumbnail_url,
-    viewCount: p.view_count,
-    views24hCount: p.view_count,
-    ratingAvg: p.rating_avg,
+    viewCount: p.view_count ?? 0,
+    views24hCount: p.view_count ?? 0,
+    ratingAvg: p.rating_avg ?? 0,
   }));
 }
