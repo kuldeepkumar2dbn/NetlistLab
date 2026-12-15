@@ -246,15 +246,32 @@ export function MentorsPage() {
       <Modal
         isOpen={applyOpen}
         onClose={() => setApplyOpen(false)}
+        size="lg"
         title="Apply to Become a Mentor"
         description="Share your engineering qualifications, experience, and notable projects for Admin / Sub-Admin review."
+        footer={
+          user ? (
+            <>
+              <Button type="button" variant="outline" onClick={() => setApplyOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" form="mentor-apply-form" isLoading={submittingApp}>
+                Submit Application
+              </Button>
+            </>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => setApplyOpen(false)}>
+              Close
+            </Button>
+          )
+        }
       >
         {!user ? (
           <p className="text-sm text-foreground-secondary">
             Please log in first to submit a mentor application.
           </p>
         ) : (
-          <form onSubmit={handleApplySubmit} className="space-y-3">
+          <form id="mentor-apply-form" onSubmit={handleApplySubmit} className="space-y-4">
             {applyError && (
               <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
                 {applyError}
@@ -287,16 +304,7 @@ export function MentorsPage() {
               <Input label="LinkedIn URL (https://...)" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} />
             </div>
 
-            <Textarea label="Mentor Bio" rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="How you can help builders..." />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setApplyOpen(false)}>
-                Close
-              </Button>
-              <Button type="submit" isLoading={submittingApp}>
-                Submit Application
-              </Button>
-            </div>
+            <Textarea label="Mentor Bio" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="How you can help builders..." />
           </form>
         )}
       </Modal>

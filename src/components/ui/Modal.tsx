@@ -8,9 +8,18 @@ interface ModalProps {
   description?: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  size?: 'md' | 'lg';
 }
 
-export function Modal({ isOpen, onClose, title, description, children, footer }: ModalProps) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+}: ModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -22,9 +31,11 @@ export function Modal({ isOpen, onClose, title, description, children, footer }:
 
   if (!isOpen) return null;
 
+  const maxWidthClass = size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -32,8 +43,10 @@ export function Modal({ isOpen, onClose, title, description, children, footer }:
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-border bg-card shadow-xl">
-        <div className="flex items-start justify-between border-b border-border px-6 py-4">
+      <div
+        className={`flex max-h-[90vh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl`}
+      >
+        <div className="flex shrink-0 items-start justify-between border-b border-border px-6 py-4">
           <div>
             <h2 id="modal-title" className="text-lg font-semibold text-foreground">
               {title}
@@ -49,9 +62,9 @@ export function Modal({ isOpen, onClose, title, description, children, footer }:
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="px-6 py-4">{children}</div>
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 rounded-b-xl border-t border-border bg-surface-subtle px-6 py-3">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border bg-surface-subtle px-6 py-4">
             {footer}
           </div>
         )}
