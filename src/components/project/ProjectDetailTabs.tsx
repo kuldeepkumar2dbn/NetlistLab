@@ -33,8 +33,9 @@ interface BuildLogEntry {
 interface ProjectDetailTabsProps {
   projectId: string;
   authorId: string;
-  overviewContent: React.ReactNode;
+  overviewContent?: React.ReactNode;
   buildLogs: BuildLogEntry[];
+  contributionsOnly?: boolean;
 }
 
 type TabKey = 'overview' | 'qa' | 'build_log' | 'replications';
@@ -44,9 +45,10 @@ export function ProjectDetailTabs({
   authorId,
   overviewContent,
   buildLogs,
+  contributionsOnly = false,
 }: ProjectDetailTabsProps) {
   const { user, profile } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [activeTab, setActiveTab] = useState<TabKey>(contributionsOnly ? 'qa' : 'overview');
 
   // Technical Q&A state
   const [qaList, setQaList] = useState<QaItem[]>(() => {
@@ -135,12 +137,16 @@ export function ProjectDetailTabs({
     setRepNote('');
   }
 
-  const tabs: Array<{ key: TabKey; label: string; icon: React.ReactNode; count?: number }> = [
+  const allTabs: Array<{ key: TabKey; label: string; icon: React.ReactNode; count?: number }> = [
     { key: 'overview', label: 'Overview & Docs', icon: <Layers className="h-4 w-4" /> },
     { key: 'qa', label: 'Technical Q&A', icon: <HelpCircle className="h-4 w-4" />, count: qaList.length },
     { key: 'build_log', label: 'Build Log', icon: <History className="h-4 w-4" />, count: buildLogs.length },
     { key: 'replications', label: 'I Built This', icon: <Hammer className="h-4 w-4" />, count: replications.length },
   ];
+
+  const tabs = contributionsOnly
+    ? allTabs.filter((t) => t.key === 'qa' || t.key === 'replications')
+    : allTabs;
 
   return (
     <div className="space-y-6">

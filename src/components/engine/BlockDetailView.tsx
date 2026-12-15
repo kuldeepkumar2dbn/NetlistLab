@@ -19,11 +19,33 @@ import { InteractiveEmbedViewer } from './InteractiveEmbedViewer';
 interface BlockDetailViewProps {
   blocks: EngineBlockConfig[];
   values: Record<string, unknown>;
+  includeBlockIds?: string[];
 }
 
-export function BlockDetailView({ blocks, values }: BlockDetailViewProps) {
+export function hasPopulatedBlocks(
+  blocks: EngineBlockConfig[],
+  values: Record<string, unknown>,
+  includeBlockIds?: string[],
+): boolean {
+  return blocks.some((block) => {
+    if (includeBlockIds && !includeBlockIds.includes(block.id)) return false;
+    const val = values[block.id];
+    if (val === undefined || val === null || val === '') return false;
+    if (Array.isArray(val) && val.length === 0) return false;
+    if (block.type === 'embed_viewer' && typeof val === 'object') {
+      return Boolean((val as { url?: string }).url?.trim());
+    }
+    return true;
+  });
+}
+
+export function BlockDetailView({ blocks, values, includeBlockIds }: BlockDetailViewProps) {
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const visibleBlocks = includeBlockIds
+    ? blocks.filter((b) => includeBlockIds.includes(b.id))
+    : blocks;
 
   function copyText(key: string, text: string) {
     navigator.clipboard?.writeText(text).catch(() => {});
@@ -33,7 +55,7 @@ export function BlockDetailView({ blocks, values }: BlockDetailViewProps) {
 
   return (
     <div className="space-y-6">
-      {blocks.map((block) => {
+      {visibleBlocks.map((block) => {
         const val = values[block.id];
         if (val === undefined || val === null || val === '') return null;
         if (Array.isArray(val) && val.length === 0) return null;

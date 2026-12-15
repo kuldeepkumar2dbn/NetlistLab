@@ -6,17 +6,22 @@ import {
   Calendar,
   Clock,
   Code2,
+  Cpu,
   ExternalLink,
   Eye,
   FileText,
+  Film,
   Flag,
   GitFork,
   Share2,
+  ShoppingCart,
   Star,
+  Terminal,
   User,
   Users,
+  Zap,
 } from 'lucide-react';
-import { BlockDetailView } from '../components/engine/BlockDetailView';
+import { BlockDetailView, hasPopulatedBlocks } from '../components/engine/BlockDetailView';
 import { BomTableCard } from '../components/engine/BomTableCard';
 import { InteractiveEmbedViewer } from '../components/engine/InteractiveEmbedViewer';
 import { ProjectVideoPlayer } from '../components/engine/ProjectVideoPlayer';
@@ -24,6 +29,7 @@ import { ProjectCard } from '../components/project/ProjectCard';
 import { ProjectCommunitySection } from '../components/project/ProjectCommunitySection';
 import { ProjectDetailTabs } from '../components/project/ProjectDetailTabs';
 import { ProjectMediaGallery } from '../components/project/ProjectMediaGallery';
+import { ProjectSectionNav } from '../components/project/ProjectSectionNav';
 import {
   BookmarkListsModal,
   EmbedBadgeModal,
@@ -123,91 +129,45 @@ export function ProjectDetailPage() {
   const topInteractiveUrl =
     meta?.interactiveEmbed?.originalUrl ?? (!hasBlockEmbed ? safeLiveUrl : null);
 
-  const overviewContent = (
-    <>
-      {topInteractiveUrl && !hasBlockEmbed && (
-        <InteractiveEmbedViewer
-          url={topInteractiveUrl}
-          title="Interactive Simulation / Live Preview"
-        />
-      )}
+  const OVERVIEW_BLOCK_IDS = [
+    'what_i_architected',
+    'ai_stack_specs',
+    'hardware_specs',
+    'robotics_specs',
+    'software_specs',
+    'hardware_troubleshooting',
+    'software_faq',
+  ];
+  const BOM_BLOCK_IDS = ['bom_table', 'sensors_actuators_table'];
+  const SCHEMATICS_BLOCK_IDS = [
+    'pinout_table',
+    'simulator_embed',
+    'live_preview_embed',
+    'robotics_demo',
+    'hardware_file_vault',
+  ];
+  const BUILD_STEPS_BLOCK_IDS = ['build_timeline', 'software_timeline'];
+  const CODE_BLOCK_IDS = ['prompts_rules_vault'];
 
-      <Card padding="lg">
-        <h2 className="text-xl font-semibold text-foreground">Overview</h2>
-        <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground-secondary">
-          {project.description}
-        </p>
-      </Card>
-
-      <ProjectVideoPlayer
-        videoType={meta?.videoType}
-        videoUrl={meta?.videoUrl}
-        videoCaption={meta?.videoCaption}
-        title={project.title}
-      />
-
-      {meta?.bom && meta.bom.length > 0 && !project.block_values?.bom_table && (
-        <BomTableCard items={meta.bom} />
-      )}
-
-      <ProjectMediaGallery items={galleryItems} gallery={meta?.mediaGallery} />
-
-      {engineSchema && project.block_values ? (
-        <BlockDetailView blocks={engineSchema.blocks} values={project.block_values} />
-      ) : (
-        project.type_fields.length > 0 && (
-          <Card padding="lg" className="space-y-6">
-            <h2 className="text-xl font-semibold text-foreground">
-              {project.project_type.name} Specifications
-            </h2>
-            {project.type_fields.map((field) => (
-              <div
-                key={field.field_key}
-                className="space-y-2 border-t border-border pt-4 first:border-t-0 first:pt-0"
-              >
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
-                  {field.label}
-                </h3>
-                <DynamicFieldValueDisplay
-                  fieldType={field.field_type}
-                  value={field.value}
-                  fieldKey={field.field_key}
-                />
-              </div>
-            ))}
-          </Card>
-        )
-      )}
-
-      {project.steps.length > 0 && (
-        <Card padding="lg">
-          <h2 className="text-xl font-semibold text-foreground">Implementation Steps</h2>
-          <ol className="mt-4 space-y-4">
-            {project.steps.map((step) => (
-              <li key={step.step_number} className="flex gap-4">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                  {step.step_number}
-                </span>
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">{step.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">
-                    {step.content}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
-
-      <ProjectCommunitySection
-        projectId={project.id}
-        authorId={project.author.id}
-        ratingAvg={project.rating_avg}
-        ratingCount={project.rating_count}
-      />
-    </>
-  );
+  const hasEngineBlocks = Boolean(engineSchema && project.block_values);
+  const hasBomData =
+    Boolean(meta?.bom && meta.bom.length > 0 && !project.block_values?.bom_table) ||
+    (hasEngineBlocks && hasPopulatedBlocks(engineSchema!.blocks, project.block_values!, BOM_BLOCK_IDS));
+  const hasSchematicsData =
+    hasEngineBlocks && hasPopulatedBlocks(engineSchema!.blocks, project.block_values!, SCHEMATICS_BLOCK_IDS);
+  const hasBuildStepsData =
+    project.steps.length > 0 ||
+    (hasEngineBlocks && hasPopulatedBlocks(engineSchema!.blocks, project.block_values!, BUILD_STEPS_BLOCK_IDS));
+  const codeTypeFields = project.type_fields.filter((f) => f.field_type === 'code_snippet');
+  const nonCodeTypeFields = project.type_fields.filter((f) => f.field_type !== 'code_snippet');
+  const hasCodeData =
+    Boolean(safeRepoUrl) ||
+    codeTypeFields.length > 0 ||
+    (hasEngineBlocks && hasPopulatedBlocks(engineSchema!.blocks, project.block_values!, CODE_BLOCK_IDS));
+  const hasMediaData =
+    Boolean(meta?.videoUrl) ||
+    galleryItems.length > 0 ||
+    Boolean(meta?.mediaGallery && meta.mediaGallery.length > 0);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -378,12 +338,244 @@ export function ProjectDetailPage() {
             </div>
           </Card>
 
-          <ProjectDetailTabs
-            projectId={project.id}
-            authorId={project.author.id}
-            overviewContent={overviewContent}
-            buildLogs={buildLogs}
-          />
+          <ProjectSectionNav />
+
+          {/* 1. Overview */}
+          <section id="overview" className="scroll-mt-32 space-y-6">
+            {topInteractiveUrl && !hasBlockEmbed && (
+              <InteractiveEmbedViewer
+                url={topInteractiveUrl}
+                title="Interactive Simulation / Live Preview"
+              />
+            )}
+
+            <Card padding="lg">
+              <h2 className="text-xl font-semibold text-foreground">Overview</h2>
+              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground-secondary">
+                {project.description}
+              </p>
+            </Card>
+
+            {hasEngineBlocks ? (
+              <BlockDetailView
+                blocks={engineSchema!.blocks}
+                values={project.block_values!}
+                includeBlockIds={OVERVIEW_BLOCK_IDS}
+              />
+            ) : (
+              nonCodeTypeFields.length > 0 && (
+                <Card padding="lg" className="space-y-6">
+                  <h2 className="text-xl font-semibold text-foreground">
+                    {project.project_type.name} Specifications
+                  </h2>
+                  {nonCodeTypeFields.map((field) => (
+                    <div
+                      key={field.field_key}
+                      className="space-y-2 border-t border-border pt-4 first:border-t-0 first:pt-0"
+                    >
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+                        {field.label}
+                      </h3>
+                      <DynamicFieldValueDisplay
+                        fieldType={field.field_type}
+                        value={field.value}
+                        fieldKey={field.field_key}
+                      />
+                    </div>
+                  ))}
+                </Card>
+              )
+            )}
+          </section>
+
+          {/* 2. Bill of Materials */}
+          <section id="bom" className="scroll-mt-32 space-y-6">
+            {hasBomData ? (
+              <>
+                {meta?.bom && meta.bom.length > 0 && !project.block_values?.bom_table && (
+                  <BomTableCard items={meta.bom} />
+                )}
+                {hasEngineBlocks && (
+                  <BlockDetailView
+                    blocks={engineSchema!.blocks}
+                    values={project.block_values!}
+                    includeBlockIds={BOM_BLOCK_IDS}
+                  />
+                )}
+              </>
+            ) : (
+              <Card padding="lg">
+                <EmptyState
+                  icon={<ShoppingCart className="h-6 w-6" />}
+                  title="No Bill of Materials listed"
+                  description="Parts, components, and cost estimates will appear here when added by the builder."
+                />
+              </Card>
+            )}
+          </section>
+
+          {/* 3. Schematics */}
+          <section id="schematics" className="scroll-mt-32 space-y-6">
+            {hasSchematicsData ? (
+              <BlockDetailView
+                blocks={engineSchema!.blocks}
+                values={project.block_values!}
+                includeBlockIds={SCHEMATICS_BLOCK_IDS}
+              />
+            ) : (
+              <Card padding="lg">
+                <EmptyState
+                  icon={<Cpu className="h-6 w-6" />}
+                  title="No schematics or pinouts attached"
+                  description="Circuit diagrams, pinout tables, CAD files, and live simulators will appear here when provided."
+                />
+              </Card>
+            )}
+          </section>
+
+          {/* 4. Build Steps */}
+          <section id="build-steps" className="scroll-mt-32 space-y-6">
+            {hasBuildStepsData ? (
+              <>
+                {project.steps.length > 0 && (
+                  <Card padding="lg">
+                    <h2 className="text-xl font-semibold text-foreground">Implementation Steps</h2>
+                    <ol className="mt-4 space-y-4">
+                      {project.steps.map((step) => (
+                        <li key={step.step_number} className="flex gap-4">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                            {step.step_number}
+                          </span>
+                          <div>
+                            <h3 className="text-base font-semibold text-foreground">{step.title}</h3>
+                            <p className="mt-1 text-sm leading-relaxed text-foreground-secondary">
+                              {step.content}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </Card>
+                )}
+                {hasEngineBlocks && (
+                  <BlockDetailView
+                    blocks={engineSchema!.blocks}
+                    values={project.block_values!}
+                    includeBlockIds={BUILD_STEPS_BLOCK_IDS}
+                  />
+                )}
+              </>
+            ) : (
+              <Card padding="lg">
+                <EmptyState
+                  icon={<Zap className="h-6 w-6" />}
+                  title="No build steps logged yet"
+                  description="Step-by-step assembly instructions and build milestones will appear here."
+                />
+              </Card>
+            )}
+          </section>
+
+          {/* 5. Code */}
+          <section id="code" className="scroll-mt-32 space-y-6">
+            {hasCodeData ? (
+              <>
+                {safeRepoUrl && (
+                  <Card padding="lg" className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <h2 className="text-xl font-semibold text-foreground">Source Code & Repository</h2>
+                      <p className="text-sm text-foreground-secondary">
+                        Inspect the firmware, scripts, or application source code for this build.
+                      </p>
+                    </div>
+                    <a href={safeRepoUrl} target="_blank" rel="noopener noreferrer">
+                      <Button
+                        variant="outline"
+                        leftIcon={<Code2 className="h-4 w-4" />}
+                        rightIcon={<ExternalLink className="h-4 w-4" />}
+                      >
+                        View Source Repository
+                      </Button>
+                    </a>
+                  </Card>
+                )}
+                {codeTypeFields.length > 0 && (
+                  <Card padding="lg" className="space-y-6">
+                    <h2 className="text-xl font-semibold text-foreground">Code Snippets</h2>
+                    {codeTypeFields.map((field) => (
+                      <div
+                        key={field.field_key}
+                        className="space-y-2 border-t border-border pt-4 first:border-t-0 first:pt-0"
+                      >
+                        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
+                          {field.label}
+                        </h3>
+                        <DynamicFieldValueDisplay
+                          fieldType={field.field_type}
+                          value={field.value}
+                          fieldKey={field.field_key}
+                        />
+                      </div>
+                    ))}
+                  </Card>
+                )}
+                {hasEngineBlocks && (
+                  <BlockDetailView
+                    blocks={engineSchema!.blocks}
+                    values={project.block_values!}
+                    includeBlockIds={CODE_BLOCK_IDS}
+                  />
+                )}
+              </>
+            ) : (
+              <Card padding="lg">
+                <EmptyState
+                  icon={<Terminal className="h-6 w-6" />}
+                  title="No code files or repository linked"
+                  description="Source repositories, firmware snippets, and prompt vaults will appear here when added."
+                />
+              </Card>
+            )}
+          </section>
+
+          {/* 6. Media */}
+          <section id="media" className="scroll-mt-32 space-y-6">
+            {hasMediaData ? (
+              <>
+                <ProjectVideoPlayer
+                  videoType={meta?.videoType}
+                  videoUrl={meta?.videoUrl}
+                  videoCaption={meta?.videoCaption}
+                  title={project.title}
+                />
+                <ProjectMediaGallery items={galleryItems} gallery={meta?.mediaGallery} />
+              </>
+            ) : (
+              <Card padding="lg">
+                <EmptyState
+                  icon={<Film className="h-6 w-6" />}
+                  title="No media or demo videos uploaded"
+                  description="Project screenshots, build photos, and demo videos will appear here."
+                />
+              </Card>
+            )}
+          </section>
+
+          {/* 7. Contributions */}
+          <section id="contributions" className="scroll-mt-32 space-y-6">
+            <ProjectCommunitySection
+              projectId={project.id}
+              authorId={project.author.id}
+              ratingAvg={project.rating_avg}
+              ratingCount={project.rating_count}
+            />
+            <ProjectDetailTabs
+              projectId={project.id}
+              authorId={project.author.id}
+              buildLogs={buildLogs}
+              contributionsOnly
+            />
+          </section>
         </div>
 
         {/* Sidebar */}
