@@ -182,24 +182,46 @@ export function AdminAccessPage() {
       {/* Primary Admin + Sub-Admin Access List */}
       <Card padding="lg" className="space-y-4">
         <h2 className="text-sm font-bold text-foreground">
-          Team &amp; Sub-Admin Access List ({grants.length + 1})
+          Team &amp; Sub-Admin Access List ({grants.filter((g) => g.email !== PRIMARY_ADMIN_EMAIL).length + 1})
         </h2>
 
         {/* Protected Primary Admin Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3.5 text-xs">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            <div>
-              <p className="font-semibold text-foreground">{PRIMARY_ADMIN_EMAIL}</p>
-              <p className="text-[11px] text-muted">Primary Administrator · All permissions unlocked</p>
+        <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">{PRIMARY_ADMIN_EMAIL}</p>
+                <p className="text-[11px] text-muted">
+                  Locked super-admin account — cannot be demoted, restricted, or revoked
+                </p>
+              </div>
             </div>
+            <Badge variant="primary">Primary Owner (Permanent Admin)</Badge>
           </div>
-          <Badge variant="primary">Full Admin · Protected</Badge>
+
+          <div className="flex flex-wrap gap-2">
+            {ADMIN_PERMISSION_OPTIONS.map((opt) => (
+              <span
+                key={opt.key}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-foreground opacity-85"
+              >
+                <input
+                  type="checkbox"
+                  checked
+                  disabled
+                  readOnly
+                  className="h-3.5 w-3.5 rounded border-border text-primary"
+                />
+                <span>{opt.label}</span>
+              </span>
+            ))}
+          </div>
         </div>
 
         {loading ? (
           <Skeleton className="h-32 w-full rounded-xl" />
-        ) : grants.length === 0 ? (
+        ) : grants.filter((g) => g.email !== PRIMARY_ADMIN_EMAIL).length === 0 ? (
           <EmptyState
             icon={<KeyRound className="h-6 w-6" />}
             title="No Sub-Admin grants configured yet"
@@ -207,7 +229,9 @@ export function AdminAccessPage() {
           />
         ) : (
           <div className="space-y-3">
-            {grants.map((item) => (
+            {grants
+              .filter((g) => g.email !== PRIMARY_ADMIN_EMAIL)
+              .map((item) => (
               <div
                 key={item.id}
                 className="space-y-3 rounded-xl border border-border bg-surface-subtle p-4"

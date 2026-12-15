@@ -169,7 +169,7 @@ export async function grantAdminAccessAction(input: {
   }
 
   if (normalizedEmail === PRIMARY_ADMIN_EMAIL) {
-    throw new Error('Primary admin account already holds full unrestricted permissions.');
+    throw new Error('Primary owner admin cannot be modified or revoked.');
   }
 
   const hasAnyPerm = Object.values(input.permissions).some(Boolean);
@@ -248,7 +248,7 @@ export async function updateAdminGrantPermissionsAction(
       .maybeSingle();
 
     if (target?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
-      throw new Error('Primary admin permissions cannot be restricted.');
+      throw new Error('Primary owner admin cannot be modified or revoked.');
     }
 
     const { error } = await supabase
@@ -285,7 +285,7 @@ export async function revokeAdminAccessAction(id: string): Promise<AdminAccessGr
       .maybeSingle();
 
     if (target?.email?.toLowerCase() === PRIMARY_ADMIN_EMAIL) {
-      throw new Error('Cannot revoke access for the primary admin account.');
+      throw new Error('Primary owner admin cannot be modified or revoked.');
     }
 
     const { error } = await supabase.from('admin_access_grants').delete().eq('id', id);
