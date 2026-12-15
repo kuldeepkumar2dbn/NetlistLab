@@ -6,4 +6,4 @@ Disallow: /login
 Disallow: /auth/
 Disallow: /api/
 
-Sitemap: https://netlist-lab.vercel.app/sitemap.xml
+Sitemap: https://www.netlistlab.com/sitemap.xml
