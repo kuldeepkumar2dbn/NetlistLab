@@ -4,7 +4,7 @@
     var theme =
       stored === 'light' || stored === 'dark' || stored === 'cobalt' || stored === 'system'
         ? stored
-        : 'system';
+        : 'light';
     var prefersDark =
       window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var resolved = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme;

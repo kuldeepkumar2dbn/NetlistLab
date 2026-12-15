@@ -12,7 +12,7 @@ function getStoredTheme(): ThemePreference {
   } catch {
     // Ignore storage access errors
   }
-  return 'system';
+  return 'light';
 }
 
 function getSystemTheme(): 'light' | 'dark' {

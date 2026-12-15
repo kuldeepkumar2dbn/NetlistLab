@@ -4,16 +4,16 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
+  --background: #ffffff;
   --secondary: #ffffff;
   --card: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --foreground: #0f172a;
-  --foreground-secondary: #475569;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --border-hover: #cbd5e1;
-  --dot-color: rgba(15, 23, 42, 0.06);
+  --surface-subtle: #f4f4f5;
+  --foreground: #09090b;
+  --foreground-secondary: #3f3f46;
+  --muted: #71717a;
+  --border: #e4e4e7;
+  --border-hover: #d4d4d8;
+  --dot-color: rgba(9, 9, 11, 0.05);
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --btn-primary: #2563eb;

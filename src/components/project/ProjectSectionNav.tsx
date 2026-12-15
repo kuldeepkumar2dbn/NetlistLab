@@ -117,8 +117,8 @@ export function ProjectSectionNav() {
                 aria-current={isActive ? 'true' : undefined}
                 className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition-all ${
                   isActive
-                    ? 'bg-slate-900 text-white shadow-sm dark:bg-[#f3f1ec] dark:text-[#09090b]'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100'
+                    ? 'bg-[#09090b] text-white shadow-sm dark:bg-[#f3f1ec] dark:text-[#09090b]'
+                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-[#09090b] dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
