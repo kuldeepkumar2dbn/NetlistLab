@@ -5,6 +5,7 @@ import { NEWS_BANNERS, NewsBannerType } from '../../config/news-banners';
 import { NEWS_ARTICLES } from '../../config/news-data';
 import { SAMPLE_PROJECTS } from '../../data/sampleCatalog';
 import { fetchPlacementBanners, type PlacementBannerItem } from '../../lib/banner-service';
+import { fetchPublishedNews } from '../../lib/community-admin-service';
 import { Button } from '../ui';
 import { SafeThumbnail } from '../ui/SafeThumbnail';
 
@@ -94,6 +95,24 @@ export function NewsNoticeAdBanner() {
 
       if (autoLatestEnabled) {
         const seenLinks = new Set(resolved.map((r) => r.ctaLink));
+        const liveNews = await fetchPublishedNews().catch(() => []);
+        for (const item of liveNews.slice(0, 4)) {
+          const link = `/news/${item.slug}`;
+          if (seenLinks.has(link)) continue;
+          seenLinks.add(link);
+          resolved.push({
+            id: `live-news-${item.id}`,
+            type: 'notice',
+            badgeLabel: 'Latest News',
+            metaLabel: item.sourceName,
+            title: item.title,
+            subtitle: item.summary,
+            imageUrl: item.imageUrl,
+            ctaLink: link,
+            ctaText: 'Read Brief',
+            isExternal: false,
+          });
+        }
         const newestArticles = [...NEWS_ARTICLES]
           .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
           .slice(0, 4);

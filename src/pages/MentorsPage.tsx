@@ -1,35 +1,49 @@
 import { useEffect, useState } from 'react';
-import { GraduationCap, MessageCircle, Plus } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GraduationCap, MessageCircle, Plus } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import {
+  fetchApprovedMentors,
+  submitMentorApplication,
+  type MentorApplicationItem,
+} from '../lib/community-admin-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-interface MentorRow {
-  user_id: string;
-  headline: string;
-  expertise_areas: string[];
-  bio: string;
-  availability: string;
-}
-
 export function MentorsPage() {
-  const { user } = useAuth();
-  const [mentors, setMentors] = useState<MentorRow[]>([]);
-  const [requestTarget, setRequestTarget] = useState<MentorRow | null>(null);
+  const { user, profile } = useAuth();
+  const [mentors, setMentors] = useState<MentorApplicationItem[]>([]);
+  const [requestTarget, setRequestTarget] = useState<MentorApplicationItem | null>(null);
   const [topic, setTopic] = useState('');
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  // Apply to Become a Mentor modal state
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [headline, setHeadline] = useState('');
+  const [domain, setDomain] = useState('');
+  const [qualifications, setQualifications] = useState('');
+  const [experienceYears, setExperienceYears] = useState('3');
+  const [experienceDetails, setExperienceDetails] = useState('');
+  const [featuredProjectsText, setFeaturedProjectsText] = useState('');
+  const [portfolioUrl, setPortfolioUrl] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [bio, setBio] = useState('');
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [applySuccess, setApplySuccess] = useState<string | null>(null);
+  const [submittingApp, setSubmittingApp] = useState(false);
+
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
-    supabase
-      .from('mentor_profiles')
-      .select('user_id, headline, expertise_areas, bio, availability')
-      .eq('is_active', true)
-      .then(({ data }) => {
-        if (data) setMentors(data as MentorRow[]);
-      });
+    fetchApprovedMentors()
+      .then(setMentors)
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (profile?.display_name && !fullName) {
+      setFullName(profile.display_name);
+    }
+  }, [profile?.display_name, fullName]);
 
   async function handleSendRequest() {
     setFeedback(null);
@@ -43,7 +57,7 @@ export function MentorsPage() {
     }
     if (isSupabaseConfigured && supabase && requestTarget) {
       const { error } = await supabase.from('mentorship_requests').insert({
-        mentor_id: requestTarget.user_id,
+        mentor_id: requestTarget.userId,
         mentee_id: user.id,
         topic: topic.trim(),
         message: message.trim(),
@@ -58,46 +72,138 @@ export function MentorsPage() {
     setRequestTarget(null);
   }
 
+  async function handleApplySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setApplyError(null);
+    setApplySuccess(null);
+    setSubmittingApp(true);
+    try {
+      const featuredProjects = featuredProjectsText
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      await submitMentorApplication({
+        fullName,
+        headline,
+        domain,
+        qualifications,
+        experienceYears: Number.parseInt(experienceYears, 10) || 0,
+        experienceDetails,
+        featuredProjects,
+        portfolioUrl: portfolioUrl || undefined,
+        linkedinUrl: linkedinUrl || undefined,
+        bio,
+      });
+      setApplySuccess('Application submitted! Our Admins & Sub-Admins will review your profile shortly.');
+      setHeadline('');
+      setDomain('');
+      setQualifications('');
+      setExperienceDetails('');
+      setFeaturedProjectsText('');
+      setPortfolioUrl('');
+      setLinkedinUrl('');
+      setBio('');
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : 'Unable to submit application.');
+    } finally {
+      setSubmittingApp(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
           <Badge variant="primary">Mentor Connect</Badge>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-            Engineering & Career Mentors
+            Engineering &amp; Career Mentors
           </h1>
           <p className="mt-1.5 text-sm text-foreground-secondary">
             Connect with experienced engineers for project reviews, debugging guidance, and career advice.
           </p>
         </div>
-        <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} disabled={!user}>
-          Become a Mentor
+        <Button
+          variant="primary"
+          leftIcon={<Plus className="h-4 w-4" />}
+          onClick={() => {
+            setApplyError(null);
+            setApplySuccess(null);
+            setApplyOpen(true);
+          }}
+        >
+          Apply to Become a Mentor
         </Button>
       </div>
+
+      {applySuccess && !applyOpen && (
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-700 dark:text-green-300">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{applySuccess}</span>
+        </div>
+      )}
 
       <div className="mt-8">
         {mentors.length === 0 ? (
           <EmptyState
             icon={<GraduationCap className="h-6 w-6" />}
-            title="No mentor profiles published yet"
-            description="Once Supabase is connected and experienced builders opt in as mentors, their profiles will appear here."
+            title="No approved mentors published yet"
+            description="Apply to become a mentor above — once approved by an Admin or Sub-Admin, your mentor card will appear here."
           />
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {mentors.map((m) => (
-              <Card key={m.user_id} padding="md" className="flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <Badge variant={m.availability === 'available' ? 'success' : 'neutral'} className="capitalize">
-                    {m.availability}
-                  </Badge>
-                  <h2 className="text-lg font-semibold text-foreground">{m.headline}</h2>
-                  <p className="text-sm text-foreground-secondary">{m.bio}</p>
-                  <div className="flex flex-wrap gap-1.5 pt-2">
-                    {m.expertise_areas.map((area) => (
-                      <Badge key={area} variant="primary">{area}</Badge>
-                    ))}
+              <Card key={m.id} padding="md" className="flex flex-col justify-between space-y-4">
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant="success">Approved Mentor</Badge>
+                    <Badge variant="primary">{m.domain}</Badge>
                   </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-foreground">{m.fullName}</h2>
+                    <p className="text-xs font-medium text-muted">{m.headline}</p>
+                  </div>
+                  <p className="text-xs text-foreground-secondary">
+                    <span className="font-semibold text-foreground">Qualifications:</span> {m.qualifications} · {m.experienceYears} yrs exp
+                  </p>
+                  {m.bio && <p className="text-sm text-foreground-secondary">{m.bio}</p>}
+
+                  {m.featuredProjects.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {m.featuredProjects.map((proj, idx) => (
+                        <Badge key={idx} variant="neutral">{proj}</Badge>
+                      ))}
+                    </div>
+                  )}
+
+                  {(m.portfolioUrl || m.linkedinUrl) && (
+                    <div className="flex flex-wrap gap-3 pt-1 text-xs">
+                      {m.portfolioUrl && (
+                        <a
+                          href={m.portfolioUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <span>Portfolio</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      {m.linkedinUrl && (
+                        <a
+                          href={m.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <span>LinkedIn</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
+
                 <Button
                   size="sm"
                   variant="outline"
@@ -112,10 +218,11 @@ export function MentorsPage() {
         )}
       </div>
 
+      {/* Request Mentorship Modal */}
       <Modal
         isOpen={Boolean(requestTarget)}
         onClose={() => setRequestTarget(null)}
-        title="Request Mentorship"
+        title={`Request Mentorship: ${requestTarget?.fullName ?? ''}`}
         description={requestTarget?.headline}
         footer={
           <>
@@ -133,6 +240,65 @@ export function MentorsPage() {
           <Input label="Topic" required value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g., ESP32 PCB power layout review" />
           <Textarea label="Message" required rows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Share what you're building and what guidance you need..." />
         </div>
+      </Modal>
+
+      {/* Apply to Become a Mentor Modal */}
+      <Modal
+        isOpen={applyOpen}
+        onClose={() => setApplyOpen(false)}
+        title="Apply to Become a Mentor"
+        description="Share your engineering qualifications, experience, and notable projects for Admin / Sub-Admin review."
+      >
+        {!user ? (
+          <p className="text-sm text-foreground-secondary">
+            Please log in first to submit a mentor application.
+          </p>
+        ) : (
+          <form onSubmit={handleApplySubmit} className="space-y-3">
+            {applyError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
+                {applyError}
+              </p>
+            )}
+            {applySuccess && (
+              <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-xs text-green-700 dark:border-green-800 dark:bg-green-950/50 dark:text-green-300">
+                {applySuccess}
+              </p>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input label="Full Name" required value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              <Input label="Domain / Specialty" required value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="Embedded Systems, AI, PCB..." />
+            </div>
+
+            <Input label="Headline / Role" required value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Senior Firmware Engineer at ..." />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input label="Qualifications" required value={qualifications} onChange={(e) => setQualifications(e.target.value)} placeholder="B.Tech ECE, M.S. Robotics..." />
+              <Input label="Years of Experience" type="number" min={0} required value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} />
+            </div>
+
+            <Textarea label="Experience Details" rows={2} value={experienceDetails} onChange={(e) => setExperienceDetails(e.target.value)} placeholder="Companies, teams, or hardware/software systems shipped..." />
+
+            <Textarea label="Featured Projects (one per line)" rows={2} value={featuredProjectsText} onChange={(e) => setFeaturedProjectsText(e.target.value)} placeholder="Project name or https://... link" />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input label="Portfolio URL (https://...)" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} />
+              <Input label="LinkedIn URL (https://...)" value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} />
+            </div>
+
+            <Textarea label="Mentor Bio" rows={2} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="How you can help builders..." />
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setApplyOpen(false)}>
+                Close
+              </Button>
+              <Button type="submit" isLoading={submittingApp}>
+                Submit Application
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
     </div>
   );

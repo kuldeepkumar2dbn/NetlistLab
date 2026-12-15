@@ -13,6 +13,7 @@ export interface NewsArticle {
   brief: string;
   keyTakeaways: string[];
   sourceName: string;
+  sourceUrl?: string;
   publishedAt: string;
   readTime: string;
   tags: string[];

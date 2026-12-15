@@ -1,11 +1,14 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  Briefcase,
   Flag,
   FolderKanban,
+  GraduationCap,
   History,
   LayoutDashboard,
   Lock,
   Megaphone,
+  Newspaper,
   Settings2,
   ShieldAlert,
   ShieldCheck,
@@ -15,18 +18,22 @@ import { Button, Card, Skeleton } from '../ui';
 import { useAuth } from '../../features/auth/useAuth';
 
 const adminNav = [
-  { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-  { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false },
-  { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false },
-  { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false },
-  { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false },
-  { to: '/admin/users', label: 'Users', icon: <Users className="h-4 w-4" />, end: false },
-  { to: '/admin/categories', label: 'Categories & Engine', icon: <Settings2 className="h-4 w-4" />, end: false },
-  { to: '/admin/reports', label: 'Reports & Logs', icon: <Flag className="h-4 w-4" />, end: false },
+  { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true, subadminAllowed: false },
+  { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/news', label: 'News Manager', icon: <Newspaper className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/opportunities', label: 'Opportunities', icon: <Briefcase className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/mentors', label: 'Mentors', icon: <GraduationCap className="h-4 w-4" />, end: false, subadminAllowed: true },
+  { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/users', label: 'Users', icon: <Users className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/categories', label: 'Categories & Engine', icon: <Settings2 className="h-4 w-4" />, end: false, subadminAllowed: false },
+  { to: '/admin/reports', label: 'Reports & Logs', icon: <Flag className="h-4 w-4" />, end: false, subadminAllowed: false },
 ];
 
 export function AdminLayout() {
   const { user, profile, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -37,7 +44,10 @@ export function AdminLayout() {
     );
   }
 
-  if (!user || profile?.role !== 'admin') {
+  const isAdmin = profile?.role === 'admin';
+  const isSubadmin = profile?.role === 'subadmin';
+
+  if (!user || (!isAdmin && !isSubadmin)) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
         <Card padding="lg" className="text-center">
@@ -64,16 +74,19 @@ export function AdminLayout() {
     );
   }
 
+  const visibleNav = isAdmin ? adminNav : adminNav.filter((item) => item.subadminAllowed);
+  const subadminBlocked = isSubadmin && !location.pathname.startsWith('/admin/mentors');
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-6 lg:flex-row">
         <aside className="w-full shrink-0 lg:w-60">
           <Card padding="sm">
             <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted">
-              NetlistLab Admin
+              {isSubadmin ? 'NetlistLab Sub-Admin' : 'NetlistLab Admin'}
             </div>
             <nav aria-label="Admin navigation" className="mt-1 space-y-1">
-              {adminNav.map((item) => (
+              {visibleNav.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -95,7 +108,22 @@ export function AdminLayout() {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <Outlet />
+          {subadminBlocked ? (
+            <Card padding="lg" className="text-center">
+              <ShieldAlert className="mx-auto h-8 w-8 text-amber-500" />
+              <h2 className="mt-3 text-lg font-bold text-foreground">Sub-Admin Access Scope</h2>
+              <p className="mt-1 text-xs text-muted">
+                Sub-admins have access to the Mentors review queue.
+              </p>
+              <div className="mt-4">
+                <Link to="/admin/mentors">
+                  <Button size="sm">Go to Mentors Manager</Button>
+                </Link>
+              </div>
+            </Card>
+          ) : (
+            <Outlet />
+          )}
         </div>
       </div>
     </div>

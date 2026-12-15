@@ -10,6 +10,7 @@ import {
   NewsArticle,
   NewsCategory,
 } from '../config/news-data';
+import { fetchPublishedNews } from '../lib/community-admin-service';
 
 const CATEGORY_BADGE_VARIANT: Record<NewsCategory, 'primary' | 'success' | 'warning' | 'neutral'> = {
   'Hardware & Chips': 'warning',
@@ -25,11 +26,47 @@ export function NewsPage() {
   const [category, setCategory] = useState<'All' | NewsCategory>('All');
   const [query, setQuery] = useState('');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [liveArticles, setLiveArticles] = useState<NewsArticle[]>([]);
+
+  useEffect(() => {
+    fetchPublishedNews()
+      .then((rows) => {
+        const mapped: NewsArticle[] = rows
+          .filter((r) => !NEWS_ARTICLES.some((a) => a.slug === r.slug))
+          .map((r) => ({
+            id: r.id,
+            slug: r.slug,
+            title: r.title,
+            category: (NEWS_CATEGORIES.includes(r.category as NewsCategory)
+              ? r.category
+              : 'Hardware & Chips') as NewsCategory,
+            summary: r.summary,
+            brief: r.content || r.summary,
+            keyTakeaways: r.content
+              ? r.content
+                  .split('\n')
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 4)
+              : [],
+            coverImage: r.imageUrl || '/images/news-placeholder.jpg',
+            publishedAt: r.createdAt,
+            readTime: '3 min read',
+            sourceName: r.sourceName,
+            sourceUrl: r.sourceUrl,
+            tags: [r.category],
+          }));
+        setLiveArticles(mapped);
+      })
+      .catch(() => {});
+  }, []);
+
+  const allArticles = useMemo(() => [...liveArticles, ...NEWS_ARTICLES], [liveArticles]);
 
   const selectedArticle: NewsArticle | null = useMemo(() => {
     if (!slug) return null;
-    return NEWS_ARTICLES.find((item) => item.slug === slug) ?? null;
-  }, [slug]);
+    return allArticles.find((item) => item.slug === slug) ?? null;
+  }, [slug, allArticles]);
 
   useEffect(() => {
     if (!selectedArticle) return;
@@ -44,7 +81,7 @@ export function NewsPage() {
 
   const filteredArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return NEWS_ARTICLES.filter((article) => {
+    return allArticles.filter((article) => {
       if (category !== 'All' && article.category !== category) return false;
       if (q) {
         const hay = `${article.title} ${article.summary} ${article.sourceName} ${article.tags.join(' ')}`.toLowerCase();
@@ -52,7 +89,7 @@ export function NewsPage() {
       }
       return true;
     });
-  }, [category, query]);
+  }, [category, query, allArticles]);
 
   function handleCopyLink(articleSlug: string) {
     const url = `${window.location.origin}/news/${articleSlug}`;

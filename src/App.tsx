@@ -96,6 +96,15 @@ const AdminBannersPage = lazy(() =>
 const AdminAuditPage = lazy(() =>
   import('./pages/admin/AdminAuditPage').then((m) => ({ default: m.AdminAuditPage })),
 );
+const AdminNewsPage = lazy(() =>
+  import('./pages/admin/AdminNewsPage').then((m) => ({ default: m.AdminNewsPage })),
+);
+const AdminOpportunitiesPage = lazy(() =>
+  import('./pages/admin/AdminOpportunitiesPage').then((m) => ({ default: m.AdminOpportunitiesPage })),
+);
+const AdminMentorsPage = lazy(() =>
+  import('./pages/admin/AdminMentorsPage').then((m) => ({ default: m.AdminMentorsPage })),
+);
 
 function RouteFallback() {
   return (
@@ -200,7 +209,7 @@ export function App() {
               <Route
                 path="/admin"
                 element={
-                  <RequireAuth requireAdmin>
+                  <RequireAuth requireAdmin allowSubadmin>
                     <AdminLayout />
                   </RequireAuth>
                 }
@@ -208,6 +217,9 @@ export function App() {
                 <Route index element={<AdminOverviewPage />} />
                 <Route path="moderation" element={<AdminModerationPage />} />
                 <Route path="banners" element={<AdminBannersPage />} />
+                <Route path="news" element={<AdminNewsPage />} />
+                <Route path="opportunities" element={<AdminOpportunitiesPage />} />
+                <Route path="mentors" element={<AdminMentorsPage />} />
                 <Route path="audit" element={<AdminAuditPage />} />
                 <Route path="projects" element={<AdminProjectsPage />} />
                 <Route path="users" element={<AdminUsersPage />} />

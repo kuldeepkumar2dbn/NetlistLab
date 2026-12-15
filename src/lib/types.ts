@@ -1,4 +1,4 @@
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'subadmin' | 'admin';
 
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 

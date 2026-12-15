@@ -1,48 +1,40 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Briefcase, ExternalLink, MapPin, Search } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, Input, Modal, Select, Textarea } from '../components/ui';
+import { Briefcase, Calendar, ExternalLink, MapPin, Search } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import { fetchActiveOpportunities, type OpportunityItem } from '../lib/community-admin-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isValidHttpUrl } from '../lib/validation';
 
-interface OpportunityRow {
-  id: string;
-  title: string;
-  opportunity_type: 'internship' | 'entry_level' | 'collaboration' | 'competition' | 'hackathon';
-  description: string;
-  location: string;
-  required_skills: string[];
-  apply_url: string | null;
-}
+const FILTER_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'job', label: 'Jobs' },
+  { id: 'internship', label: 'Internships' },
+  { id: 'freelancing', label: 'Freelancing' },
+] as const;
 
 export function OpportunitiesPage() {
   const { user } = useAuth();
-  const [items, setItems] = useState<OpportunityRow[]>([]);
+  const [items, setItems] = useState<OpportunityItem[]>([]);
   const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [applyTarget, setApplyTarget] = useState<OpportunityRow | null>(null);
+  const [typeFilter, setTypeFilter] = useState<'all' | 'job' | 'internship' | 'freelancing'>('all');
+  const [applyTarget, setApplyTarget] = useState<OpportunityItem | null>(null);
   const [note, setNote] = useState('');
   const [consent, setConsent] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
-    supabase
-      .from('opportunities')
-      .select('id, title, opportunity_type, description, location, required_skills, apply_url')
-      .eq('is_published', true)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => {
-        if (data) setItems(data as OpportunityRow[]);
-      });
+    fetchActiveOpportunities()
+      .then(setItems)
+      .catch(() => {});
   }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((op) => {
-      if (typeFilter && op.opportunity_type !== typeFilter) return false;
+      if (typeFilter !== 'all' && op.opportunityType !== typeFilter) return false;
       if (q) {
-        const hay = `${op.title} ${op.description} ${op.required_skills.join(' ')}`.toLowerCase();
+        const hay = `${op.title} ${op.organization} ${op.description} ${op.skills.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -79,40 +71,40 @@ export function OpportunitiesPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="border-b border-border pb-6">
-        <Badge variant="primary">Career & Opportunity Ecosystem</Badge>
+        <Badge variant="primary">Career &amp; Opportunity Ecosystem</Badge>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-          Internships, Competitions & Collaborations
+          Jobs, Internships &amp; Freelancing
         </h1>
         <p className="mt-1.5 text-sm text-foreground-secondary">
-          Discover verified internships, entry-level roles, hackathons, and open engineering collaborations.
+          Discover verified engineering jobs, internships, and freelancing gigs curated on NetlistLab.
         </p>
       </div>
 
-      <Card padding="md" className="mt-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="relative">
+      <Card padding="md" className="mt-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2" role="tablist">
+            {FILTER_TABS.map((t) => (
+              <Button
+                key={t.id}
+                size="sm"
+                variant={typeFilter === t.id ? 'primary' : 'outline'}
+                onClick={() => setTypeFilter(t.id)}
+              >
+                {t.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" />
             <Input
               aria-label="Search opportunities"
-              placeholder="Search by role, title, or skill..."
+              placeholder="Search role, org, or skill..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="pl-9"
             />
           </div>
-          <Select
-            aria-label="Filter by opportunity type"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            options={[
-              { value: '', label: 'All Types' },
-              { value: 'internship', label: 'Internship' },
-              { value: 'entry_level', label: 'Entry-Level Role' },
-              { value: 'collaboration', label: 'Project Collaboration' },
-              { value: 'competition', label: 'Competition' },
-              { value: 'hackathon', label: 'Hackathon' },
-            ]}
-          />
         </div>
       </Card>
 
@@ -121,38 +113,61 @@ export function OpportunitiesPage() {
           <EmptyState
             icon={<Briefcase className="h-6 w-6" />}
             title="No opportunities published yet"
-            description="Once authorized organizations or administrators publish opportunities in Supabase, they will appear here."
+            description="Once administrators post Jobs, Internships, or Freelancing listings, they will appear here."
           />
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {filtered.map((op) => {
-              const safeApplyUrl = op.apply_url && isValidHttpUrl(op.apply_url) ? op.apply_url : null;
+              const safeApplyUrl = op.applyUrl && isValidHttpUrl(op.applyUrl) ? op.applyUrl : null;
               return (
                 <Card key={op.id} padding="lg" className="flex flex-col justify-between space-y-4">
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge variant="primary" className="capitalize">
-                        {op.opportunity_type.replace('_', ' ')}
-                      </Badge>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="primary" className="capitalize">
+                          {op.opportunityType.replace('_', ' ')}
+                        </Badge>
+                        <Badge variant="neutral" className="capitalize">
+                          {op.locationMode}
+                        </Badge>
+                      </div>
                       <span className="inline-flex items-center gap-1 text-xs text-muted">
                         <MapPin className="h-3.5 w-3.5" />
                         {op.location}
                       </span>
                     </div>
-                    <h2 className="text-xl font-semibold text-foreground">{op.title}</h2>
+
+                    <div>
+                      <h2 className="text-xl font-semibold text-foreground">{op.title}</h2>
+                      <p className="text-xs font-medium text-muted">
+                        {op.organization}
+                        {op.compensation ? ` · ${op.compensation}` : ''}
+                      </p>
+                    </div>
+
                     <p className="text-sm text-foreground-secondary">{op.description}</p>
+
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {op.required_skills.map((s) => (
+                      {op.skills.map((s) => (
                         <Badge key={s} variant="neutral">{s}</Badge>
                       ))}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
+                  <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
+                    {op.deadline ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted">
+                        <Calendar className="h-3.5 w-3.5" />
+                        Apply by {new Date(op.deadline).toLocaleDateString()}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+
                     {safeApplyUrl ? (
                       <a href={safeApplyUrl} target="_blank" rel="noopener noreferrer">
                         <Button size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
-                          External Apply
+                          Apply Now
                         </Button>
                       </a>
                     ) : (

@@ -8,9 +8,14 @@ import { supabase } from '../../lib/supabase';
 interface RequireAuthProps {
   children: ReactNode;
   requireAdmin?: boolean;
+  allowSubadmin?: boolean;
 }
 
-export function RequireAuth({ children, requireAdmin = false }: RequireAuthProps) {
+export function RequireAuth({
+  children,
+  requireAdmin = false,
+  allowSubadmin = false,
+}: RequireAuthProps) {
   const { user, profile, isLoading, isConfigured } = useAuth();
   const location = useLocation();
   const [verified, setVerified] = useState<boolean | null>(null);
@@ -51,7 +56,10 @@ export function RequireAuth({ children, requireAdmin = false }: RequireAuthProps
     return <Navigate to={`/login?next=${next}`} replace />;
   }
 
-  if (requireAdmin && profile?.role !== 'admin') {
+  const hasAdminAccess =
+    profile?.role === 'admin' || (allowSubadmin && profile?.role === 'subadmin');
+
+  if (requireAdmin && !hasAdminAccess) {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
         <Card padding="lg" className="text-center">
