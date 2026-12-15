@@ -1,5 +1,5 @@
 import { NEWS_ARTICLES } from '../config/news-data';
-import { verifyAdminSession } from './admin-service';
+import { verifyAdminPermission } from './admin-access-service';
 import { getAuthenticatedUserId } from './auth-session';
 import { ALLOWED_IMAGE_MIME_TYPES, compressImageFile } from './image-upload';
 import { sanitizeExternalUrl, sanitizeTextInput } from './security';
@@ -101,7 +101,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
 }
 
 export async function fetchAllNewsAdmin(): Promise<NewsItem[]> {
-  await verifyAdminSession();
+  await verifyAdminPermission('can_manage_news');
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -143,7 +143,7 @@ export async function createNewsAction(input: {
   sourceUrl?: string;
   isPublished?: boolean;
 }): Promise<NewsItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_news');
 
   const title = sanitizeTextInput(input.title, 200);
   if (title.length < 3) throw new Error('News title must be at least 3 characters.');
@@ -221,7 +221,7 @@ export async function createNewsAction(input: {
 }
 
 export async function toggleNewsPublishedAction(id: string, isPublished: boolean): Promise<NewsItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_news');
 
   if (isSupabaseConfigured && supabase) {
     await supabase.from('news').update({ is_published: isPublished }).eq('id', id);
@@ -240,7 +240,7 @@ export async function toggleNewsPublishedAction(id: string, isPublished: boolean
 }
 
 export async function deleteNewsAction(id: string): Promise<NewsItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_news');
 
   if (isSupabaseConfigured && supabase) {
     await supabase.from('news').delete().eq('id', id);
@@ -346,7 +346,7 @@ export async function fetchActiveOpportunities(): Promise<OpportunityItem[]> {
 }
 
 export async function fetchAllOpportunitiesAdmin(): Promise<OpportunityItem[]> {
-  await verifyAdminSession();
+  await verifyAdminPermission('can_manage_opportunities');
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -380,7 +380,7 @@ export async function saveOpportunityAction(input: {
   deadline?: string;
   isActive?: boolean;
 }): Promise<OpportunityItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_opportunities');
 
   const title = sanitizeTextInput(input.title, 140);
   if (title.length < 3) throw new Error('Opportunity title must be at least 3 characters.');
@@ -461,7 +461,7 @@ export async function saveOpportunityAction(input: {
 }
 
 export async function toggleOpportunityActiveAction(id: string, isActive: boolean): Promise<OpportunityItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_opportunities');
 
   if (isSupabaseConfigured && supabase) {
     await supabase
@@ -483,7 +483,7 @@ export async function toggleOpportunityActiveAction(id: string, isActive: boolea
 }
 
 export async function deleteOpportunityAction(id: string): Promise<OpportunityItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_opportunities');
 
   if (isSupabaseConfigured && supabase) {
     await supabase.from('opportunities').delete().eq('id', id);
@@ -548,21 +548,7 @@ function writeLocalMentors(items: MentorApplicationItem[]) {
 }
 
 export async function verifyAdminOrSubadminSession(): Promise<string> {
-  const authUserId = await getAuthenticatedUserId();
-  if (!authUserId) throw new Error('Authentication required.');
-
-  if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', authUserId)
-      .maybeSingle();
-
-    if (error || (data?.role !== 'admin' && data?.role !== 'subadmin')) {
-      throw new Error('Admin or sub-admin privileges required.');
-    }
-  }
-  return authUserId;
+  return verifyAdminPermission('can_approve_mentors');
 }
 
 function mapMentorRow(row: Record<string, unknown>): MentorApplicationItem {

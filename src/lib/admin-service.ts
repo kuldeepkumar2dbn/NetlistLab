@@ -1,4 +1,5 @@
 import { SAMPLE_PROJECTS } from '../data/sampleCatalog';
+import { verifyAdminPermission, type AdminPermissionKey } from './admin-access-service';
 import { getAuthenticatedUserId } from './auth-session';
 import { sanitizeExternalUrl, sanitizeTextInput } from './security';
 import { isSupabaseConfigured, supabase } from './supabase';
@@ -79,7 +80,10 @@ const DEFAULT_BANNERS: SiteBannerItem[] = [
   },
 ];
 
-export async function verifyAdminSession(): Promise<string> {
+export async function verifyAdminSession(permKey?: AdminPermissionKey): Promise<string> {
+  if (permKey) {
+    return verifyAdminPermission(permKey);
+  }
   const authUserId = await getAuthenticatedUserId();
   if (!authUserId) {
     throw new Error('Authentication required.');
@@ -191,7 +195,7 @@ export async function moderateProjectAction(
   status: ModerationStatus,
   note?: string,
 ): Promise<void> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminSession('can_moderate_projects');
   const safeNote = note ? sanitizeTextInput(note, 500) : undefined;
 
   if (isSupabaseConfigured && supabase) {
@@ -231,7 +235,7 @@ export async function toggleFeaturedProjectAction(
   projectId: string,
   isFeatured: boolean,
 ): Promise<void> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminSession('can_moderate_projects');
 
   if (isSupabaseConfigured && supabase) {
     await supabase
@@ -264,7 +268,7 @@ export async function toggleFeaturedProjectAction(
 export async function reorderFeaturedProjectsAction(
   orderedIds: string[],
 ): Promise<void> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminSession('can_moderate_projects');
 
   const sb = supabase;
   if (isSupabaseConfigured && sb) {
@@ -301,7 +305,7 @@ export async function reorderFeaturedProjectsAction(
 }
 
 export async function deleteAdminProjectAction(projectId: string): Promise<void> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminSession('can_moderate_projects');
 
   if (isSupabaseConfigured && supabase) {
     await supabase.from('projects').delete().eq('id', projectId);
@@ -363,7 +367,7 @@ export async function updateSiteBannerAction(
   slot: BannerSlot,
   updates: { isActive: boolean; message: string; ctaLabel?: string; ctaUrl?: string },
 ): Promise<SiteBannerItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminSession('can_manage_banners');
   const safeMessage = sanitizeTextInput(updates.message, 260);
   const safeCtaLabel = updates.ctaLabel ? sanitizeTextInput(updates.ctaLabel, 40) : undefined;
   const rawUrl = updates.ctaUrl?.trim() ?? '';

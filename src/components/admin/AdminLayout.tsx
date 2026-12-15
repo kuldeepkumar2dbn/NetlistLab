@@ -5,6 +5,7 @@ import {
   FolderKanban,
   GraduationCap,
   History,
+  KeyRound,
   LayoutDashboard,
   Lock,
   Megaphone,
@@ -16,19 +17,30 @@ import {
 } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
 import { useAuth } from '../../features/auth/useAuth';
+import { hasProfileAdminPermission, type AdminPermissionKey } from '../../lib/admin-access-service';
 
-const adminNav = [
-  { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true, subadminAllowed: false },
-  { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/news', label: 'News Manager', icon: <Newspaper className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/opportunities', label: 'Opportunities', icon: <Briefcase className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/mentors', label: 'Mentors', icon: <GraduationCap className="h-4 w-4" />, end: false, subadminAllowed: true },
-  { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/users', label: 'Users', icon: <Users className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/categories', label: 'Categories & Engine', icon: <Settings2 className="h-4 w-4" />, end: false, subadminAllowed: false },
-  { to: '/admin/reports', label: 'Reports & Logs', icon: <Flag className="h-4 w-4" />, end: false, subadminAllowed: false },
+interface AdminNavItem {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  end: boolean;
+  permissionKey?: AdminPermissionKey;
+  fullAdminOnly?: boolean;
+}
+
+const adminNav: AdminNavItem[] = [
+  { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true, fullAdminOnly: true },
+  { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false, permissionKey: 'can_moderate_projects' },
+  { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false, permissionKey: 'can_manage_banners' },
+  { to: '/admin/news', label: 'News Manager', icon: <Newspaper className="h-4 w-4" />, end: false, permissionKey: 'can_manage_news' },
+  { to: '/admin/opportunities', label: 'Opportunities', icon: <Briefcase className="h-4 w-4" />, end: false, permissionKey: 'can_manage_opportunities' },
+  { to: '/admin/mentors', label: 'Mentors', icon: <GraduationCap className="h-4 w-4" />, end: false, permissionKey: 'can_approve_mentors' },
+  { to: '/admin/access', label: 'Admin Access', icon: <KeyRound className="h-4 w-4" />, end: false, fullAdminOnly: true },
+  { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false, fullAdminOnly: true },
+  { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false, fullAdminOnly: true },
+  { to: '/admin/users', label: 'Users', icon: <Users className="h-4 w-4" />, end: false, fullAdminOnly: true },
+  { to: '/admin/categories', label: 'Categories & Engine', icon: <Settings2 className="h-4 w-4" />, end: false, fullAdminOnly: true },
+  { to: '/admin/reports', label: 'Reports & Logs', icon: <Flag className="h-4 w-4" />, end: false, fullAdminOnly: true },
 ];
 
 export function AdminLayout() {
@@ -74,8 +86,22 @@ export function AdminLayout() {
     );
   }
 
-  const visibleNav = isAdmin ? adminNav : adminNav.filter((item) => item.subadminAllowed);
-  const subadminBlocked = isSubadmin && !location.pathname.startsWith('/admin/mentors');
+  const visibleNav = isAdmin
+    ? adminNav
+    : adminNav.filter(
+        (item) => !item.fullAdminOnly && item.permissionKey && hasProfileAdminPermission(profile, item.permissionKey),
+      );
+
+  const currentNavMatch = adminNav.find((item) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
+  );
+  const subadminBlocked =
+    isSubadmin &&
+    (!currentNavMatch ||
+      currentNavMatch.fullAdminOnly ||
+      (currentNavMatch.permissionKey ? !hasProfileAdminPermission(profile, currentNavMatch.permissionKey) : true));
+
+  const firstAllowedRoute = visibleNav[0]?.to ?? '/';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -113,11 +139,11 @@ export function AdminLayout() {
               <ShieldAlert className="mx-auto h-8 w-8 text-amber-500" />
               <h2 className="mt-3 text-lg font-bold text-foreground">Sub-Admin Access Scope</h2>
               <p className="mt-1 text-xs text-muted">
-                Sub-admins have access to the Mentors review queue.
+                You only have access to the admin sections granted to your account.
               </p>
               <div className="mt-4">
-                <Link to="/admin/mentors">
-                  <Button size="sm">Go to Mentors Manager</Button>
+                <Link to={firstAllowedRoute}>
+                  <Button size="sm">{visibleNav[0] ? `Go to ${visibleNav[0].label}` : 'Back to Home'}</Button>
                 </Link>
               </div>
             </Card>

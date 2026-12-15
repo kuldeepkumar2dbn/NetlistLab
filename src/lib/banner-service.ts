@@ -1,5 +1,5 @@
 import { getPublishedProjects } from '../features/projects/projectService';
-import { verifyAdminSession } from './admin-service';
+import { verifyAdminPermission } from './admin-access-service';
 import { compressImageFile, validateImageFile } from './image-upload';
 import { sanitizeExternalUrl, sanitizeTextInput } from './security';
 import { isSupabaseConfigured, supabase } from './supabase';
@@ -139,7 +139,7 @@ export async function fetchPlacementBanners(
 export async function savePlacementBannerAction(
   input: Omit<PlacementBannerItem, 'id' | 'updatedAt'> & { id?: string },
 ): Promise<PlacementBannerItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_banners');
 
   const cleanTitle = sanitizeTextInput(input.title, 120);
   if (!cleanTitle) {
@@ -225,7 +225,7 @@ export async function deletePlacementBannerAction(
   id: string,
   placement: BannerPlacement,
 ): Promise<PlacementBannerItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_banners');
 
   if (isSupabaseConfigured && supabase) {
     await supabase.from('site_banners').delete().eq('id', id);
@@ -247,7 +247,7 @@ export async function reorderPlacementBannersAction(
   placement: BannerPlacement,
   orderedIds: string[],
 ): Promise<PlacementBannerItem[]> {
-  const adminId = await verifyAdminSession();
+  const adminId = await verifyAdminPermission('can_manage_banners');
 
   const sb = supabase;
   if (isSupabaseConfigured && sb) {
@@ -276,7 +276,7 @@ export async function reorderPlacementBannersAction(
 }
 
 export async function uploadBannerImage(file: File): Promise<string> {
-  await verifyAdminSession();
+  await verifyAdminPermission('can_manage_banners');
 
   const validationError = validateImageFile(file);
   if (validationError) {

@@ -1,5 +1,13 @@
 export type UserRole = 'user' | 'subadmin' | 'admin';
 
+export interface AdminPermissions {
+  can_moderate_projects?: boolean;
+  can_manage_banners?: boolean;
+  can_manage_news?: boolean;
+  can_manage_opportunities?: boolean;
+  can_approve_mentors?: boolean;
+}
+
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
 
 export type ProjectStatus =
@@ -31,6 +39,7 @@ export interface ProfileSummary {
   display_name: string;
   avatar_url: string | null;
   role: UserRole;
+  admin_permissions?: AdminPermissions;
   institute?: string | null;
 }
 
