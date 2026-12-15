@@ -371,8 +371,7 @@ export function SubmitProjectPage() {
       return;
     }
 
-    const isAutoApproved =
-      data.project.moderation_status === 'approved' || data.project.status === 'published';
+    const isAutoApproved = data.project.moderation_status === 'approved';
 
     if (status === 'draft') {
       setSubmitSuccess('Draft saved! Redirecting to your dashboard...');

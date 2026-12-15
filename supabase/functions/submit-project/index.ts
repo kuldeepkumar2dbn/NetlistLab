@@ -209,11 +209,6 @@ Deno.serve(async (req) => {
     }
 
     const isDraft = status === 'draft';
-    const finalStatus = isDraft
-      ? 'draft'
-      : scanResult.requiresManualReview
-        ? 'pending_review'
-        : 'published';
     const finalModerationStatus = isDraft
       ? 'pending'
       : scanResult.requiresManualReview
@@ -233,13 +228,12 @@ Deno.serve(async (req) => {
         summary: cleanSummary,
         description: cleanDescription,
         difficulty,
-        status: finalStatus,
         moderation_status: finalModerationStatus,
         published_at: publishedAt,
         live_url: liveUrl?.trim() || null,
         repo_url: repoUrl?.trim() || null,
       })
-      .select('id, slug, status, moderation_status')
+      .select('id, slug, moderation_status')
       .single();
 
     if (insertError || !project) {
@@ -258,7 +252,6 @@ Deno.serve(async (req) => {
           author_id: userId,
           urls_scanned: urlsToScan.length,
           requires_manual_review: scanResult.requiresManualReview,
-          status: finalStatus,
           moderation_status: finalModerationStatus,
         },
       });
