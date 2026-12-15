@@ -39,7 +39,13 @@ import {
 import { getCategories } from '../features/projects/projectService';
 import { parseEmbedUrl } from '../lib/embed-parser';
 import { isValidImageSrc } from '../lib/image-upload';
-import { scanForLeakedSecrets } from '../lib/security';
+import {
+  extractUrlsFromText,
+  sanitizeTextInput,
+  scanForLeakedSecrets,
+  scanProjectUrls,
+  type ProjectUrlEntry,
+} from '../lib/security';
 import { supabase } from '../lib/supabase';
 import { BomItem, DifficultyLevel, ProjectMediaItem } from '../lib/types';
 import { isValidHttpUrl, optionalSafeHttpUrlSchema } from '../lib/validation';
@@ -250,6 +256,51 @@ export function SubmitProjectPage() {
       return;
     }
 
+    // Pre-flight URL & XSS security scan
+    const cleanTitle = sanitizeTextInput(commonParsed.data!.title, 120);
+    const cleanSummary = sanitizeTextInput(commonParsed.data!.summary, 300);
+    const cleanDescription = sanitizeTextInput(commonParsed.data!.description, 20000);
+
+    const urlsToScan: ProjectUrlEntry[] = [];
+    if (commonParsed.data!.repoUrl?.trim()) {
+      urlsToScan.push({ label: 'Repository URL', url: commonParsed.data!.repoUrl.trim(), type: 'repo' });
+    }
+    if (commonParsed.data!.liveUrl?.trim()) {
+      urlsToScan.push({ label: 'Live / Demo URL', url: commonParsed.data!.liveUrl.trim(), type: 'general' });
+    }
+    if (videoUrl.trim()) {
+      urlsToScan.push({
+        label: 'Demo Video URL',
+        url: videoUrl.trim(),
+        type: videoType === 'embed' ? 'video' : 'general',
+      });
+    }
+    for (const simKey of ['simulator_embed', 'live_preview_embed']) {
+      const embedObj = blockValues[simKey] as { url?: string } | undefined;
+      if (embedObj?.url?.trim()) {
+        urlsToScan.push({
+          label: simKey === 'simulator_embed' ? 'Simulator URL' : 'Live Preview Embed URL',
+          url: embedObj.url.trim(),
+          type: simKey === 'simulator_embed' ? 'simulation' : 'general',
+        });
+      }
+    }
+    for (const extracted of extractUrlsFromText(cleanDescription)) {
+      urlsToScan.push({ label: 'Description URL', url: extracted, type: 'general' });
+    }
+    const cleanBomRows = sanitizeBomRows(bomRows);
+    cleanBomRows.forEach((row, idx) => {
+      if (row.link?.trim()) {
+        urlsToScan.push({ label: `BOM Item #${idx + 1} link`, url: row.link.trim(), type: 'general' });
+      }
+    });
+
+    const preflightUrlScan = await scanProjectUrls(urlsToScan);
+    if (!preflightUrlScan.safe || preflightUrlScan.blockedReason) {
+      setSubmitError(preflightUrlScan.blockedReason ?? 'Submission blocked by link security scanner.');
+      return;
+    }
+
     if (!isConfigured || !supabase) {
       setSubmitError(
         `Validation passed (Quality Score: ${qualityScore.total}%)! Connect your Supabase project in .env to persist submissions.`,
@@ -265,9 +316,9 @@ export function SubmitProjectPage() {
     setIsSubmitting(true);
     const { data, error } = await supabase.functions.invoke('submit-project', {
       body: {
-        title: commonParsed.data!.title,
-        summary: commonParsed.data!.summary,
-        description: commonParsed.data!.description,
+        title: cleanTitle,
+        summary: cleanSummary,
+        description: cleanDescription,
         categoryId: commonParsed.data!.categoryId,
         projectTypeId: selectedSchemaSlug,
         difficulty: metaParsed.data!.difficulty,
@@ -276,15 +327,15 @@ export function SubmitProjectPage() {
         status,
         fieldValues: {
           ...blockValues,
-          bom_table: sanitizeBomRows(bomRows),
+          bom_table: cleanBomRows,
           universal_metadata: {
             ...metaParsed.data,
             interactiveEmbed: detectedEmbed ?? undefined,
-            bom: sanitizeBomRows(bomRows),
+            bom: cleanBomRows,
             mediaGallery,
             videoType: videoUrl ? videoType : null,
             videoUrl: videoUrl || null,
-            videoCaption: videoUrl && videoCaption.trim() ? videoCaption.trim() : null,
+            videoCaption: videoUrl && videoCaption.trim() ? sanitizeTextInput(videoCaption, 300) : null,
           },
           cover_image_url: commonParsed.data!.coverImageUrl,
         },
@@ -292,8 +343,8 @@ export function SubmitProjectPage() {
           .filter((s) => s.title.trim() && s.content.trim())
           .map((s, idx) => ({
             step_number: idx + 1,
-            title: s.title.trim(),
-            content: s.content.trim(),
+            title: sanitizeTextInput(s.title, 140),
+            content: sanitizeTextInput(s.content, 8000),
           })),
       },
     });
@@ -301,16 +352,38 @@ export function SubmitProjectPage() {
     setIsSubmitting(false);
 
     if (error || !data?.project) {
-      setSubmitError(error?.message ?? 'Failed to submit project. Please try again.');
+      let serverMsg = data?.error as string | undefined;
+      if (!serverMsg && error && typeof (error as { context?: Response }).context?.json === 'function') {
+        try {
+          const errJson = (await (error as { context: Response }).context.json()) as {
+            error?: string;
+            fieldErrors?: Record<string, string>;
+          };
+          serverMsg = errJson.error;
+          if (errJson.fieldErrors) {
+            setErrors((prev) => ({ ...prev, ...errJson.fieldErrors }));
+          }
+        } catch {
+          // Ignore JSON parse failure
+        }
+      }
+      setSubmitError(serverMsg ?? error?.message ?? 'Failed to submit project. Please try again.');
       return;
     }
 
-    setSubmitSuccess(
-      status === 'draft'
-        ? 'Draft saved! Redirecting to your dashboard...'
-        : 'Project submitted for admin review! Redirecting to your dashboard...',
-    );
-    setTimeout(() => navigate('/dashboard'), 1200);
+    const isAutoApproved =
+      data.project.moderation_status === 'approved' || data.project.status === 'published';
+
+    if (status === 'draft') {
+      setSubmitSuccess('Draft saved! Redirecting to your dashboard...');
+      setTimeout(() => navigate('/dashboard'), 1200);
+    } else if (isAutoApproved && data.project.slug) {
+      setSubmitSuccess('Security scan passed! Your project is live — redirecting...');
+      setTimeout(() => navigate(`/projects/${data.project.slug}`), 1000);
+    } else {
+      setSubmitSuccess('Project submitted for manual security review! Redirecting to your dashboard...');
+      setTimeout(() => navigate('/dashboard'), 1200);
+    }
   }
 
   return (

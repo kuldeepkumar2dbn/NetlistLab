@@ -1,5 +1,12 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
-import { checkRateLimit, getClients, isValidHttpUrl } from '../_shared/security.ts';
+import {
+  checkRateLimit,
+  extractUrlsFromText,
+  getClients,
+  sanitizeTextInput,
+  scanProjectUrls,
+  type ProjectUrlEntry,
+} from '../_shared/security.ts';
 
 function slugify(input: string): string {
   const base = input
@@ -74,26 +81,33 @@ Deno.serve(async (req) => {
       steps: Array<{ step_number: number; title: string; content: string }>;
     };
 
-    if (!title || title.trim().length < 3 || title.trim().length > 120) {
-      return jsonResponse({ error: 'Title must be between 3 and 120 characters.' }, 400);
+    const cleanTitle = sanitizeTextInput(title, 120);
+    const cleanSummary = sanitizeTextInput(summary, 300);
+    const cleanDescription = sanitizeTextInput(description, 20000);
+
+    const fieldErrors: Record<string, string> = {};
+    if (!cleanTitle || cleanTitle.length < 3 || cleanTitle.length > 120) {
+      fieldErrors.title = 'Title must be between 3 and 120 characters.';
     }
-    if (!summary || summary.trim().length < 20 || summary.trim().length > 300) {
-      return jsonResponse({ error: 'Summary must be between 20 and 300 characters.' }, 400);
+    if (!categoryId || !categoryId.trim()) {
+      fieldErrors.categoryId = 'Please select a category.';
     }
-    if (!description || description.trim().length < 20) {
-      return jsonResponse({ error: 'Description must be at least 20 characters.' }, 400);
+    if (!cleanSummary || cleanSummary.length < 20 || cleanSummary.length > 300) {
+      fieldErrors.summary = 'Summary must be between 20 and 300 characters.';
+    }
+    if (!cleanDescription || cleanDescription.length < 20) {
+      fieldErrors.description = 'Description must be at least 20 characters.';
     }
     if (!['beginner', 'intermediate', 'advanced'].includes(difficulty)) {
-      return jsonResponse({ error: 'Invalid difficulty level.' }, 400);
+      fieldErrors.difficulty = 'Invalid difficulty level.';
     }
     if (!['draft', 'pending_review'].includes(status)) {
-      return jsonResponse({ error: 'Invalid initial status.' }, 400);
+      fieldErrors.status = 'Invalid initial status.';
     }
-    if (liveUrl && !isValidHttpUrl(liveUrl)) {
-      return jsonResponse({ error: 'Invalid live URL scheme.' }, 400);
-    }
-    if (repoUrl && !isValidHttpUrl(repoUrl)) {
-      return jsonResponse({ error: 'Invalid repository URL scheme.' }, 400);
+
+    if (Object.keys(fieldErrors).length > 0) {
+      const firstError = Object.values(fieldErrors)[0] ?? 'Missing or invalid required fields.';
+      return jsonResponse({ error: firstError, fieldErrors }, 400);
     }
 
     // Fetch active project_type_fields from DB for server-side validation
@@ -118,12 +132,96 @@ Deno.serve(async (req) => {
       if (f.is_required && isEmpty) {
         return jsonResponse({ error: `${f.label} is required.` }, 400);
       }
-      if (!isEmpty && f.field_type === 'url' && (typeof val !== 'string' || !isValidHttpUrl(val))) {
-        return jsonResponse({ error: `${f.label} must be a valid http/https URL.` }, 400);
+    }
+
+    // Collect all URLs across payload, metadata, BOM, and freeform text
+    const urlsToScan: ProjectUrlEntry[] = [];
+    if (repoUrl?.trim()) {
+      urlsToScan.push({ label: 'Repository URL', url: repoUrl.trim(), type: 'repo' });
+    }
+    if (liveUrl?.trim()) {
+      urlsToScan.push({ label: 'Live / Demo URL', url: liveUrl.trim(), type: 'general' });
+    }
+
+    const meta = fieldValues.universal_metadata as Record<string, unknown> | undefined;
+    if (meta && typeof meta.videoUrl === 'string' && meta.videoUrl.trim()) {
+      const vidType = meta.videoType === 'embed' ? 'video' : 'general';
+      urlsToScan.push({ label: 'Demo Video URL', url: meta.videoUrl.trim(), type: vidType });
+    }
+
+    for (const simKey of ['simulator_embed', 'live_preview_embed']) {
+      const embedObj = fieldValues[simKey] as { url?: string } | undefined;
+      if (embedObj?.url?.trim()) {
+        urlsToScan.push({
+          label: simKey === 'simulator_embed' ? 'Simulator URL' : 'Live Preview Embed URL',
+          url: embedObj.url.trim(),
+          type: simKey === 'simulator_embed' ? 'simulation' : 'general',
+        });
       }
     }
 
-    const slug = slugify(title);
+    const bomList = Array.isArray(fieldValues.bom_table)
+      ? (fieldValues.bom_table as Array<Record<string, unknown>>)
+      : [];
+    bomList.forEach((row, idx) => {
+      for (const key of ['link', 'url', 'buyUrl', 'datasheetUrl']) {
+        const val = row[key];
+        if (typeof val === 'string' && val.trim()) {
+          urlsToScan.push({ label: `BOM Item #${idx + 1} link`, url: val.trim(), type: 'general' });
+        }
+      }
+      for (const textKey of ['name', 'specs', 'notes']) {
+        if (typeof row[textKey] === 'string') {
+          for (const extracted of extractUrlsFromText(row[textKey] as string)) {
+            urlsToScan.push({ label: `BOM Item #${idx + 1} text URL`, url: extracted, type: 'general' });
+          }
+        }
+      }
+    });
+
+    for (const f of typeFields) {
+      const val = fieldValues[f.field_key];
+      if (f.field_type === 'url' && typeof val === 'string' && val.trim()) {
+        urlsToScan.push({ label: f.label, url: val.trim(), type: 'general' });
+      }
+    }
+
+    for (const extracted of extractUrlsFromText(cleanDescription)) {
+      urlsToScan.push({ label: 'Description URL', url: extracted, type: 'general' });
+    }
+
+    if (Array.isArray(steps)) {
+      steps.forEach((s, idx) => {
+        if (typeof s.content === 'string') {
+          for (const extracted of extractUrlsFromText(s.content)) {
+            urlsToScan.push({ label: `Build Step #${idx + 1} URL`, url: extracted, type: 'general' });
+          }
+        }
+      });
+    }
+
+    const scanResult = await scanProjectUrls(urlsToScan);
+    if (!scanResult.safe || scanResult.blockedReason) {
+      return jsonResponse(
+        { error: scanResult.blockedReason ?? 'Submission blocked by security link scanner.' },
+        400,
+      );
+    }
+
+    const isDraft = status === 'draft';
+    const finalStatus = isDraft
+      ? 'draft'
+      : scanResult.requiresManualReview
+        ? 'pending_review'
+        : 'published';
+    const finalModerationStatus = isDraft
+      ? 'pending'
+      : scanResult.requiresManualReview
+        ? 'pending'
+        : 'approved';
+    const publishedAt = !isDraft && !scanResult.requiresManualReview ? new Date().toISOString() : null;
+
+    const slug = slugify(cleanTitle);
     const { data: project, error: insertError } = await adminClient
       .from('projects')
       .insert({
@@ -131,19 +229,39 @@ Deno.serve(async (req) => {
         author_id: userId,
         category_id: categoryId,
         project_type_id: projectTypeId,
-        title: title.trim(),
-        summary: summary.trim(),
-        description: description.trim(),
+        title: cleanTitle,
+        summary: cleanSummary,
+        description: cleanDescription,
         difficulty,
-        status,
+        status: finalStatus,
+        moderation_status: finalModerationStatus,
+        published_at: publishedAt,
         live_url: liveUrl?.trim() || null,
         repo_url: repoUrl?.trim() || null,
       })
-      .select('id, slug, status')
+      .select('id, slug, status, moderation_status')
       .single();
 
     if (insertError || !project) {
       return jsonResponse({ error: 'Failed to create project.' }, 500);
+    }
+
+    if (!isDraft) {
+      await adminClient.from('admin_audit_logs').insert({
+        admin_id: null,
+        action: scanResult.requiresManualReview
+          ? 'auto_flagged_submission'
+          : 'auto_approved_submission',
+        target_type: 'project',
+        target_id: project.id,
+        details: {
+          author_id: userId,
+          urls_scanned: urlsToScan.length,
+          requires_manual_review: scanResult.requiresManualReview,
+          status: finalStatus,
+          moderation_status: finalModerationStatus,
+        },
+      });
     }
 
     // Insert dynamic field values
@@ -175,8 +293,8 @@ Deno.serve(async (req) => {
         .map((s, idx) => ({
           project_id: project.id,
           step_number: idx + 1,
-          title: s.title.trim().slice(0, 140),
-          content: s.content.trim(),
+          title: sanitizeTextInput(s.title, 140),
+          content: sanitizeTextInput(s.content, 8000),
         }));
       if (stepRows.length > 0) {
         await adminClient.from('project_steps').insert(stepRows);
