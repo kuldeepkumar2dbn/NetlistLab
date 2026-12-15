@@ -1,30 +1,45 @@
--- 004_auto_approve_rls.sql
--- Harden public.projects RLS so direct client inserts/updates by non-admins
--- can only ever set moderation_status = 'pending' (and never self-approve).
--- Auto-approval (moderation_status = 'approved') is strictly performed by the
--- validated server submission Edge Function (service_role) or an admin.
+-- 1. Define helper function safely (works whether profiles uses is_suspended, status, or neither)
+CREATE OR REPLACE FUNCTION public.is_not_suspended()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND COALESCE((to_jsonb(p)->>'is_suspended')::boolean, false) = false
+      AND COALESCE(to_jsonb(p)->>'status', 'active') <> 'suspended'
+  );
+$$;
 
+-- 2. Enable RLS on public.projects
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 
--- Restrict direct client INSERTs: non-admins can only insert with moderation_status = 'pending'
-DROP POLICY IF EXISTS "projects_insert_owner" ON public.projects;
-CREATE POLICY "projects_insert_owner" ON public.projects
+-- 3. Restrict direct client INSERTs: non-admins can only insert with moderation_status = 'pending'
+DROP POLICY IF EXISTS "projects_insert_authenticated" ON public.projects;
+DROP POLICY IF EXISTS "projects_insert_owner_or_admin" ON public.projects;
+CREATE POLICY "projects_insert_owner_or_admin" ON public.projects
   FOR INSERT
+  TO authenticated
   WITH CHECK (
     public.is_admin()
     OR (
       auth.uid() = author_id
-      AND moderation_status = 'pending'
+      AND COALESCE(moderation_status, 'pending') = 'pending'
       AND public.is_not_suspended()
     )
   );
 
--- Restrict direct client UPDATEs: non-admins cannot self-approve directly
+-- 4. Restrict direct client UPDATEs: non-admins cannot self-approve directly
 DROP POLICY IF EXISTS "projects_update_owner_or_admin" ON public.projects;
 CREATE POLICY "projects_update_owner_or_admin" ON public.projects
   FOR UPDATE
+  TO authenticated
   USING (
-    (auth.uid() = author_id AND public.is_not_suspended())
+    auth.uid() = author_id
     OR public.is_admin()
   )
   WITH CHECK (
@@ -32,5 +47,6 @@ CREATE POLICY "projects_update_owner_or_admin" ON public.projects
     OR (
       auth.uid() = author_id
       AND moderation_status IN ('pending', 'rejected')
+      AND public.is_not_suspended()
     )
   );

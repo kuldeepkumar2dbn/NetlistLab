@@ -1,8 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
 import { NEWS_BANNERS, NewsBannerType } from '../../config/news-banners';
+import { NEWS_ARTICLES } from '../../config/news-data';
+import { SAMPLE_PROJECTS } from '../../data/sampleCatalog';
+import { fetchPlacementBanners, type PlacementBannerItem } from '../../lib/banner-service';
 import { Button } from '../ui';
 import { SafeThumbnail } from '../ui/SafeThumbnail';
+
+interface ResolvedNewsBannerSlide {
+  id: string;
+  type: NewsBannerType;
+  badgeLabel: string;
+  metaLabel?: string;
+  title: string;
+  subtitle: string;
+  imageUrl?: string;
+  ctaLink: string;
+  ctaText: string;
+  isExternal: boolean;
+}
 
 function getPillClass(type: NewsBannerType): string {
   if (type === 'notice' || type === 'event') {
@@ -12,15 +29,113 @@ function getPillClass(type: NewsBannerType): string {
 }
 
 export function NewsNoticeAdBanner() {
-  const slides = NEWS_BANNERS.filter((item) => item.active);
+  const [slides, setSlides] = useState<ResolvedNewsBannerSlide[]>(() =>
+    NEWS_BANNERS.filter((item) => item.active).map((b) => ({
+      id: b.id,
+      type: b.type,
+      badgeLabel: b.badgeLabel,
+      metaLabel: b.metaLabel,
+      title: b.title,
+      subtitle: b.subtitle,
+      imageUrl: b.imageUrl,
+      ctaLink: b.ctaLink,
+      ctaText: b.ctaText,
+      isExternal: Boolean(b.isExternal),
+    })),
+  );
   const [touchPaused, setTouchPaused] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      const placementItems: PlacementBannerItem[] = await fetchPlacementBanners('news');
+      if (!placementItems || placementItems.length === 0) return;
+
+      const activeItems = placementItems.filter((item) => item.isActive);
+      const autoLatestEnabled = activeItems.some((item) => item.bannerType === 'auto_latest_news');
+      const resolved: ResolvedNewsBannerSlide[] = [];
+
+      for (const item of activeItems) {
+        if (item.bannerType === 'auto_latest_news') continue;
+
+        if (item.bannerType === 'manual_project') {
+          const matchedProj = item.projectId
+            ? SAMPLE_PROJECTS.find((p) => p.id === item.projectId)
+            : undefined;
+          const linkUrl = item.linkUrl || (matchedProj ? `/projects/${matchedProj.slug}` : '/news');
+          resolved.push({
+            id: item.id,
+            type: 'notice',
+            badgeLabel: 'Featured',
+            metaLabel: matchedProj ? `@${matchedProj.author.username}` : undefined,
+            title: item.title || matchedProj?.title || 'Featured Update',
+            subtitle: item.subtitle || matchedProj?.summary || '',
+            imageUrl: item.imageUrl || matchedProj?.thumbnail_url || undefined,
+            ctaLink: linkUrl,
+            ctaText: item.ctaLabel || 'Read Brief',
+            isExternal: linkUrl.startsWith('http'),
+          });
+        } else if (item.bannerType === 'custom_ad') {
+          const linkUrl = item.linkUrl || '/news';
+          resolved.push({
+            id: item.id,
+            type: 'ad',
+            badgeLabel: 'Sponsored',
+            title: item.title,
+            subtitle: item.subtitle || '',
+            imageUrl: item.imageUrl,
+            ctaLink: linkUrl,
+            ctaText: item.ctaLabel || 'Learn More',
+            isExternal: linkUrl.startsWith('http'),
+          });
+        }
+      }
+
+      if (autoLatestEnabled) {
+        const seenLinks = new Set(resolved.map((r) => r.ctaLink));
+        const newestArticles = [...NEWS_ARTICLES]
+          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+          .slice(0, 4);
+
+        for (const article of newestArticles) {
+          const link = `/news/${article.slug}`;
+          if (seenLinks.has(link)) continue;
+          resolved.push({
+            id: `latest-${article.id}`,
+            type: 'notice',
+            badgeLabel: article.bannerLabel ?? 'Latest News',
+            metaLabel: article.category,
+            title: article.title,
+            subtitle: article.summary,
+            imageUrl: article.coverImage,
+            ctaLink: link,
+            ctaText: 'Read Brief',
+            isExternal: false,
+          });
+        }
+      }
+
+      if (active) {
+        setSlides(resolved);
+      }
+    }
+
+    load().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (slides.length === 0) return null;
 
-  const marqueeSlides = [
-    ...slides.map((item) => ({ item, isDuplicate: false })),
-    ...slides.map((item) => ({ item, isDuplicate: true })),
-  ];
+  const marqueeSlides =
+    slides.length > 1
+      ? [
+          ...slides.map((item) => ({ item, isDuplicate: false })),
+          ...slides.map((item) => ({ item, isDuplicate: true })),
+        ]
+      : slides.map((item) => ({ item, isDuplicate: false }));
 
   return (
     <div
@@ -33,7 +148,9 @@ export function NewsNoticeAdBanner() {
       onTouchCancel={() => setTouchPaused(false)}
     >
       <div
-        className={`flex w-max animate-netlist-marquee hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:w-full motion-reduce:overflow-x-auto ${
+        className={`flex w-max ${
+          slides.length > 1 ? 'animate-netlist-marquee' : 'w-full'
+        } hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:w-full motion-reduce:overflow-x-auto ${
           touchPaused ? '[animation-play-state:paused]' : ''
         }`}
       >
@@ -41,7 +158,9 @@ export function NewsNoticeAdBanner() {
           <div
             key={`${item.id}-${isDuplicate ? 'dup' : 'orig'}-${index}`}
             aria-hidden={isDuplicate}
-            className="w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]"
+            className={`${
+              slides.length > 1 ? 'w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]' : 'w-full'
+            }`}
           >
             <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[160px] lg:flex-row lg:items-stretch">
               {/* Left Visual (32% desktop) */}
@@ -89,7 +208,11 @@ export function NewsNoticeAdBanner() {
                       rel="noopener noreferrer sponsored"
                       tabIndex={isDuplicate ? -1 : undefined}
                     >
-                      <Button size="sm" variant="outline">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        rightIcon={<ExternalLink className="h-3 w-3" />}
+                      >
                         {item.ctaText}
                       </Button>
                     </a>

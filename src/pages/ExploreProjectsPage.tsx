@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ExploreBannerCarousel } from '../components/project/ExploreBannerCarousel';
 import { ProjectCard } from '../components/project/ProjectCard';
 import { Button, Card, EmptyState, Input, Select } from '../components/ui';
 import { BUDGET_OPTIONS } from '../config/project-engine';
@@ -125,6 +126,8 @@ export function ExploreProjectsPage() {
           <span className="ml-1 font-semibold text-foreground">{result.total}</span>
         </div>
       </div>
+
+      <ExploreBannerCarousel />
 
       {/* Collapsible Sticky Multi-Facet Filter Bar */}
       <Card

@@ -1,0 +1,346 @@
+import { getPublishedProjects } from '../features/projects/projectService';
+import { verifyAdminSession } from './admin-service';
+import { compressImageFile, validateImageFile } from './image-upload';
+import { sanitizeExternalUrl, sanitizeTextInput } from './security';
+import { isSupabaseConfigured, supabase } from './supabase';
+
+export type BannerPlacement = 'explore' | 'news';
+export type PlacementBannerType =
+  | 'auto_trending'
+  | 'auto_latest_news'
+  | 'manual_project'
+  | 'custom_ad';
+
+export interface PlacementBannerItem {
+  id: string;
+  placement: BannerPlacement;
+  bannerType: PlacementBannerType;
+  projectId?: string | null;
+  title: string;
+  subtitle?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  ctaLabel?: string;
+  isActive: boolean;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export interface TrendingProject24hItem {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  thumbnailUrl?: string | null;
+  viewCount: number;
+  views24hCount: number;
+  ratingAvg: number;
+}
+
+export const BANNER_IMAGES_BUCKET = 'banner-images';
+const STORAGE_PLACEMENT_BANNERS_KEY = 'netlistlab_placement_banners_v1';
+
+const DEFAULT_PLACEMENT_BANNERS: PlacementBannerItem[] = [
+  {
+    id: 'explore-auto-trending',
+    placement: 'explore',
+    bannerType: 'auto_trending',
+    title: 'Trending in Last 24 Hours',
+    subtitle: 'Auto-curated top viewed builds',
+    isActive: true,
+    sortOrder: 0,
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: 'news-auto-latest',
+    placement: 'news',
+    bannerType: 'auto_latest_news',
+    title: 'Latest Engineering & Tech News',
+    subtitle: 'Auto-curated newly added briefs',
+    isActive: true,
+    sortOrder: 0,
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+function readLocalPlacementBanners(): PlacementBannerItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_PLACEMENT_BANNERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PlacementBannerItem[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return DEFAULT_PLACEMENT_BANNERS;
+}
+
+function writeLocalPlacementBanners(items: PlacementBannerItem[]) {
+  try {
+    localStorage.setItem(STORAGE_PLACEMENT_BANNERS_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function sanitizeBannerDestinationUrl(rawUrl: string | undefined | null): string | undefined {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed;
+  }
+  return sanitizeExternalUrl(trimmed) ?? undefined;
+}
+
+export async function fetchPlacementBanners(
+  placement?: BannerPlacement,
+): Promise<PlacementBannerItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      let query = supabase
+        .from('site_banners')
+        .select('*')
+        .is('slot', null)
+        .order('sort_order', { ascending: true })
+        .order('updated_at', { ascending: false });
+
+      if (placement) {
+        query = query.eq('placement', placement);
+      }
+
+      const { data, error } = await query;
+      if (!error && data && data.length > 0) {
+        return data.map((row) => ({
+          id: String(row.id),
+          placement: (row.placement as BannerPlacement) ?? 'explore',
+          bannerType: (row.banner_type as PlacementBannerType) ?? 'custom_ad',
+          projectId: row.project_id ? String(row.project_id) : null,
+          title: String(row.title || row.message || ''),
+          subtitle: row.subtitle ? String(row.subtitle) : undefined,
+          imageUrl: row.image_url ? String(row.image_url) : undefined,
+          linkUrl: row.link_url ? String(row.link_url) : row.cta_url ? String(row.cta_url) : undefined,
+          ctaLabel: row.cta_label ? String(row.cta_label) : undefined,
+          isActive: Boolean(row.is_active),
+          sortOrder: Number(row.sort_order ?? 0),
+          updatedAt: String(row.updated_at ?? new Date().toISOString()),
+        }));
+      }
+    } catch {
+      // Fall back to local storage
+    }
+  }
+
+  const all = readLocalPlacementBanners();
+  const filtered = placement ? all.filter((b) => b.placement === placement) : all;
+  return [...filtered].sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function savePlacementBannerAction(
+  input: Omit<PlacementBannerItem, 'id' | 'updatedAt'> & { id?: string },
+): Promise<PlacementBannerItem[]> {
+  const adminId = await verifyAdminSession();
+
+  const cleanTitle = sanitizeTextInput(input.title, 120);
+  if (!cleanTitle) {
+    throw new Error('Banner title is required.');
+  }
+  const cleanSubtitle = input.subtitle ? sanitizeTextInput(input.subtitle, 220) : undefined;
+  const cleanCtaLabel = input.ctaLabel ? sanitizeTextInput(input.ctaLabel, 40) : undefined;
+  const safeLinkUrl = sanitizeBannerDestinationUrl(input.linkUrl);
+
+  if (input.linkUrl?.trim() && !safeLinkUrl) {
+    throw new Error('Destination Link URL must be an internal /path or a valid https:// URL.');
+  }
+
+  const safeImageUrl =
+    input.imageUrl?.trim() &&
+    (input.imageUrl.startsWith('data:image/') || sanitizeExternalUrl(input.imageUrl))
+      ? input.imageUrl.trim()
+      : undefined;
+
+  const now = new Date().toISOString();
+  const id = input.id ?? crypto.randomUUID();
+
+  if (isSupabaseConfigured && supabase) {
+    const payload = {
+      id,
+      slot: null,
+      placement: input.placement,
+      banner_type: input.bannerType,
+      project_id: input.projectId ?? null,
+      title: cleanTitle,
+      subtitle: cleanSubtitle ?? null,
+      message: cleanSubtitle || cleanTitle,
+      image_url: safeImageUrl ?? null,
+      link_url: safeLinkUrl ?? null,
+      cta_label: cleanCtaLabel ?? null,
+      cta_url: safeLinkUrl ?? null,
+      is_active: input.isActive,
+      sort_order: input.sortOrder,
+      updated_by: adminId,
+      updated_at: now,
+    };
+
+    const { error } = await supabase.from('site_banners').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      throw new Error(error.message || 'Unable to save banner.');
+    }
+
+    await supabase.from('admin_audit_logs').insert({
+      admin_id: adminId,
+      action: input.id ? 'banner:update_slide' : 'banner:create_slide',
+      target_type: 'site_banner',
+      target_id: id,
+      details: { placement: input.placement, bannerType: input.bannerType, title: cleanTitle },
+    });
+  }
+
+  const current = readLocalPlacementBanners();
+  const nextItem: PlacementBannerItem = {
+    id,
+    placement: input.placement,
+    bannerType: input.bannerType,
+    projectId: input.projectId ?? null,
+    title: cleanTitle,
+    subtitle: cleanSubtitle,
+    imageUrl: safeImageUrl,
+    linkUrl: safeLinkUrl,
+    ctaLabel: cleanCtaLabel,
+    isActive: input.isActive,
+    sortOrder: input.sortOrder,
+    updatedAt: now,
+  };
+
+  const exists = current.some((b) => b.id === id);
+  const next = exists
+    ? current.map((b) => (b.id === id ? nextItem : b))
+    : [...current, nextItem];
+
+  writeLocalPlacementBanners(next);
+  return next.filter((b) => b.placement === input.placement).sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function deletePlacementBannerAction(
+  id: string,
+  placement: BannerPlacement,
+): Promise<PlacementBannerItem[]> {
+  const adminId = await verifyAdminSession();
+
+  if (isSupabaseConfigured && supabase) {
+    await supabase.from('site_banners').delete().eq('id', id);
+    await supabase.from('admin_audit_logs').insert({
+      admin_id: adminId,
+      action: 'banner:delete_slide',
+      target_type: 'site_banner',
+      target_id: id,
+      details: { placement },
+    });
+  }
+
+  const next = readLocalPlacementBanners().filter((b) => b.id !== id);
+  writeLocalPlacementBanners(next);
+  return next.filter((b) => b.placement === placement).sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function reorderPlacementBannersAction(
+  placement: BannerPlacement,
+  orderedIds: string[],
+): Promise<PlacementBannerItem[]> {
+  const adminId = await verifyAdminSession();
+
+  const sb = supabase;
+  if (isSupabaseConfigured && sb) {
+    await Promise.all(
+      orderedIds.map((id, idx) =>
+        sb.from('site_banners').update({ sort_order: idx }).eq('id', id),
+      ),
+    );
+    await sb.from('admin_audit_logs').insert({
+      admin_id: adminId,
+      action: 'banner:reorder_slides',
+      target_type: 'site_banner',
+      target_id: placement,
+      details: { count: orderedIds.length },
+    });
+  }
+
+  const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+  const next = readLocalPlacementBanners().map((b) =>
+    b.placement === placement && orderMap.has(b.id)
+      ? { ...b, sortOrder: orderMap.get(b.id)! }
+      : b,
+  );
+  writeLocalPlacementBanners(next);
+  return next.filter((b) => b.placement === placement).sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function uploadBannerImage(file: File): Promise<string> {
+  await verifyAdminSession();
+
+  const validationError = validateImageFile(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
+  const { blob, dataUrl, contentType } = await compressImageFile(file, 1600, 0.85);
+  const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
+  const filePath = `banners/${crypto.randomUUID()}.${ext}`;
+
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.storage
+      .from(BANNER_IMAGES_BUCKET)
+      .upload(filePath, blob, {
+        contentType,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (error) {
+      throw new Error(error.message || 'Failed to upload banner image.');
+    }
+
+    const { data: pub } = supabase.storage.from(BANNER_IMAGES_BUCKET).getPublicUrl(filePath);
+    if (pub?.publicUrl) {
+      return pub.publicUrl;
+    }
+  }
+
+  return dataUrl;
+}
+
+export async function fetchTrendingProjects24h(limit = 6): Promise<TrendingProject24hItem[]> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase.rpc('get_trending_projects_24h', {
+        limit_count: limit,
+      });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data.map((row: Record<string, unknown>) => ({
+          id: String(row.id),
+          slug: String(row.slug),
+          title: String(row.title),
+          summary: String(row.summary ?? ''),
+          thumbnailUrl: row.thumbnail_url ? String(row.thumbnail_url) : null,
+          viewCount: Number(row.view_count ?? 0),
+          views24hCount: Number(row.views_24h_count ?? 0),
+          ratingAvg: Number(row.rating_avg ?? 0),
+        }));
+      }
+    } catch {
+      // Fall back to local catalog
+    }
+  }
+
+  const { items } = getPublishedProjects({ sort: 'trending', pageSize: limit });
+  return items.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    summary: p.summary,
+    thumbnailUrl: p.thumbnail_url,
+    viewCount: p.view_count,
+    views24hCount: p.view_count,
+    ratingAvg: p.rating_avg,
+  }));
+}

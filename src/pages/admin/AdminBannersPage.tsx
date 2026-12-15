@@ -1,92 +1,381 @@
-import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Megaphone, Save, Star, X } from 'lucide-react';
-import { Button, Card, Input, Skeleton } from '../../components/ui';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  fetchAdminProjects,
-  fetchSiteBanners,
-  reorderFeaturedProjectsAction,
-  toggleFeaturedProjectAction,
-  updateSiteBannerAction,
-  type AdminProjectItem,
-  type BannerSlot,
-  type SiteBannerItem,
-} from '../../lib/admin-service';
-
-const SLOT_LABELS: Record<BannerSlot, string> = {
-  notice_bar: 'Top Notice / Announcement Bar',
-  trending_marquee: 'Trending Showcase Marquee',
-  promo_banner: 'Promotional / Challenge Banner',
-};
+  ArrowDown,
+  ArrowUp,
+  Compass,
+  ExternalLink,
+  ImagePlus,
+  Newspaper,
+  Pencil,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { Badge, Button, Card, Input, Select, Skeleton } from '../../components/ui';
+import { NEWS_ARTICLES } from '../../config/news-data';
+import { fetchAdminProjects, type AdminProjectItem } from '../../lib/admin-service';
+import {
+  deletePlacementBannerAction,
+  fetchPlacementBanners,
+  reorderPlacementBannersAction,
+  savePlacementBannerAction,
+  uploadBannerImage,
+  type BannerPlacement,
+  type PlacementBannerItem,
+} from '../../lib/banner-service';
 
 export function AdminBannersPage() {
-  const [banners, setBanners] = useState<SiteBannerItem[]>([]);
-  const [featuredProjects, setFeaturedProjects] = useState<AdminProjectItem[]>([]);
+  const [activeTab, setActiveTab] = useState<BannerPlacement>('explore');
+  const [banners, setBanners] = useState<PlacementBannerItem[]>([]);
+  const [approvedProjects, setApprovedProjects] = useState<AdminProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [savingSlot, setSavingSlot] = useState<BannerSlot | null>(null);
+  const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Manual project / news picker state
+  const [projectSearch, setProjectSearch] = useState('');
+  const [selectedTargetId, setSelectedTargetId] = useState('');
+
+  // Custom Ad form state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [adTitle, setAdTitle] = useState('');
+  const [adSubtitle, setAdSubtitle] = useState('');
+  const [adLinkUrl, setAdLinkUrl] = useState('');
+  const [adCtaLabel, setAdCtaLabel] = useState('');
+  const [adImageUrl, setAdImageUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
-    Promise.all([fetchSiteBanners(), fetchAdminProjects()])
+    Promise.all([fetchPlacementBanners(), fetchAdminProjects()])
       .then(([bannerData, projectData]) => {
         setBanners(bannerData);
-        const featured = projectData
-          .filter((p) => p.isFeatured)
-          .sort((a, b) => a.featuredOrder - b.featuredOrder);
-        setFeaturedProjects(featured);
+        setApprovedProjects(projectData.filter((p) => p.moderationStatus === 'approved'));
       })
       .finally(() => setLoading(false));
   }, []);
 
-  function updateLocalField(slot: BannerSlot, patch: Partial<SiteBannerItem>) {
-    setBanners((prev) => prev.map((b) => (b.slot === slot ? { ...b, ...patch } : b)));
+  const tabBanners = useMemo(
+    () =>
+      banners
+        .filter((b) => b.placement === activeTab)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [banners, activeTab],
+  );
+
+  const autoBanner = useMemo(
+    () =>
+      tabBanners.find(
+        (b) =>
+          b.bannerType === (activeTab === 'explore' ? 'auto_trending' : 'auto_latest_news'),
+      ),
+    [tabBanners, activeTab],
+  );
+
+  const curatedBanners = useMemo(
+    () =>
+      tabBanners.filter(
+        (b) => b.bannerType === 'manual_project' || b.bannerType === 'custom_ad',
+      ),
+    [tabBanners],
+  );
+
+  const filteredProjects = useMemo(() => {
+    const q = projectSearch.trim().toLowerCase();
+    if (!q) return approvedProjects;
+    return approvedProjects.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q) ||
+        p.authorUsername.toLowerCase().includes(q),
+    );
+  }, [approvedProjects, projectSearch]);
+
+  const pickerOptions = useMemo(() => {
+    if (activeTab === 'explore') {
+      return filteredProjects.map((p) => ({
+        value: `project:${p.id}`,
+        label: `${p.title} (@${p.authorUsername})`,
+      }));
+    }
+    const q = projectSearch.trim().toLowerCase();
+    const newsOpts = NEWS_ARTICLES.filter(
+      (a) => !q || a.title.toLowerCase().includes(q) || a.category.toLowerCase().includes(q),
+    ).map((a) => ({
+      value: `news:${a.slug}`,
+      label: `[News] ${a.title}`,
+    }));
+    const projOpts = filteredProjects.map((p) => ({
+      value: `project:${p.id}`,
+      label: `[Project] ${p.title}`,
+    }));
+    return [...newsOpts, ...projOpts];
+  }, [activeTab, filteredProjects, projectSearch]);
+
+  function resetAdForm() {
+    setEditingId(null);
+    setAdTitle('');
+    setAdSubtitle('');
+    setAdLinkUrl('');
+    setAdCtaLabel('');
+    setAdImageUrl('');
   }
 
-  async function handleSave(banner: SiteBannerItem) {
-    setSavingSlot(banner.slot);
+  function mergeTabBanners(placement: BannerPlacement, updatedForPlacement: PlacementBannerItem[]) {
+    setBanners((prev) => [
+      ...prev.filter((b) => b.placement !== placement),
+      ...updatedForPlacement,
+    ]);
+  }
+
+  async function handleToggleAutoFeed(enabled: boolean) {
+    setBusy(true);
+    setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const updated = await updateSiteBannerAction(banner.slot, {
-        isActive: banner.isActive,
-        message: banner.message,
-        ctaLabel: banner.ctaLabel,
-        ctaUrl: banner.ctaUrl,
+      const bannerType = activeTab === 'explore' ? 'auto_trending' : 'auto_latest_news';
+      const updated = await savePlacementBannerAction({
+        id: autoBanner?.id,
+        placement: activeTab,
+        bannerType,
+        title:
+          autoBanner?.title ??
+          (activeTab === 'explore'
+            ? 'Trending in Last 24 Hours'
+            : 'Latest Engineering & Tech News'),
+        subtitle:
+          autoBanner?.subtitle ??
+          (activeTab === 'explore'
+            ? 'Auto-curated top viewed builds'
+            : 'Auto-curated newly added briefs'),
+        isActive: enabled,
+        sortOrder: 0,
       });
-      setBanners(updated);
-      setStatusMsg(`Saved "${SLOT_LABELS[banner.slot]}".`);
+      mergeTabBanners(activeTab, updated);
+      setStatusMsg(
+        enabled
+          ? `Enabled automatic ${activeTab === 'explore' ? '24h trending projects' : 'latest news'} feed.`
+          : `Paused automatic ${activeTab === 'explore' ? '24h trending projects' : 'latest news'} feed.`,
+      );
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Unable to save banner.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update auto-feed mode.');
     } finally {
-      setSavingSlot(null);
+      setBusy(false);
     }
   }
 
-  async function handleMoveFeatured(index: number, direction: -1 | 1) {
+  async function handleAddManualItem() {
+    if (!selectedTargetId) return;
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      let updated: PlacementBannerItem[];
+      if (selectedTargetId.startsWith('news:')) {
+        const slug = selectedTargetId.replace('news:', '');
+        const article = NEWS_ARTICLES.find((a) => a.slug === slug);
+        if (!article) throw new Error('Selected news article not found.');
+        updated = await savePlacementBannerAction({
+          placement: activeTab,
+          bannerType: 'manual_project',
+          projectId: null,
+          title: article.title,
+          subtitle: article.summary,
+          imageUrl: article.coverImage,
+          linkUrl: `/news/${article.slug}`,
+          ctaLabel: 'Read Brief',
+          isActive: true,
+          sortOrder: tabBanners.length,
+        });
+      } else {
+        const projId = selectedTargetId.replace('project:', '');
+        const proj = approvedProjects.find((p) => p.id === projId);
+        if (!proj) throw new Error('Selected project not found.');
+        updated = await savePlacementBannerAction({
+          placement: activeTab,
+          bannerType: 'manual_project',
+          projectId: proj.id,
+          title: proj.title,
+          subtitle: proj.summary,
+          linkUrl: `/projects/${proj.slug}`,
+          ctaLabel: 'View Project',
+          isActive: true,
+          sortOrder: tabBanners.length,
+        });
+      }
+      mergeTabBanners(activeTab, updated);
+      setSelectedTargetId('');
+      setStatusMsg('Added featured item to banner.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to add featured item.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUploadImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setErrorMsg(null);
+    try {
+      const publicUrl = await uploadBannerImage(file);
+      setAdImageUrl(publicUrl);
+      setStatusMsg('Banner image uploaded.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  }
+
+  async function handleSaveCustomAd(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const existing = editingId ? tabBanners.find((b) => b.id === editingId) : undefined;
+      const updated = await savePlacementBannerAction({
+        id: editingId ?? undefined,
+        placement: activeTab,
+        bannerType: existing?.bannerType ?? 'custom_ad',
+        projectId: existing?.projectId ?? null,
+        title: adTitle,
+        subtitle: adSubtitle,
+        imageUrl: adImageUrl || undefined,
+        linkUrl: adLinkUrl || undefined,
+        ctaLabel: adCtaLabel || 'Learn More',
+        isActive: existing ? existing.isActive : true,
+        sortOrder: existing ? existing.sortOrder : tabBanners.length,
+      });
+      mergeTabBanners(activeTab, updated);
+      setStatusMsg(editingId ? 'Updated banner slide.' : 'Added custom ad slide.');
+      resetAdForm();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to save banner slide.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEditSlide(item: PlacementBannerItem) {
+    setEditingId(item.id);
+    setAdTitle(item.title);
+    setAdSubtitle(item.subtitle ?? '');
+    setAdLinkUrl(item.linkUrl ?? '');
+    setAdCtaLabel(item.ctaLabel ?? '');
+    setAdImageUrl(item.imageUrl ?? '');
+  }
+
+  async function handleToggleSlideActive(item: PlacementBannerItem) {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const updated = await savePlacementBannerAction({
+        ...item,
+        isActive: !item.isActive,
+      });
+      mergeTabBanners(activeTab, updated);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to toggle banner status.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteSlide(item: PlacementBannerItem) {
+    setBusy(true);
+    setErrorMsg(null);
+    try {
+      const updated = await deletePlacementBannerAction(item.id, activeTab);
+      mergeTabBanners(activeTab, updated);
+      if (editingId === item.id) resetAdForm();
+      setStatusMsg(`Deleted "${item.title}".`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to delete banner slide.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMoveSlide(index: number, direction: -1 | 1) {
     const targetIdx = index + direction;
-    if (targetIdx < 0 || targetIdx >= featuredProjects.length) return;
-    const next = [...featuredProjects];
+    if (targetIdx < 0 || targetIdx >= curatedBanners.length) return;
+    const next = [...curatedBanners];
     const [moved] = next.splice(index, 1);
     if (!moved) return;
     next.splice(targetIdx, 0, moved);
-    setFeaturedProjects(next);
-    await reorderFeaturedProjectsAction(next.map((p) => p.id));
-    setStatusMsg('Updated featured projects order.');
-  }
 
-  async function handleUnfeature(projectId: string) {
-    await toggleFeaturedProjectAction(projectId, false);
-    setFeaturedProjects((prev) => prev.filter((p) => p.id !== projectId));
-    setStatusMsg('Removed project from featured list.');
+    const orderedIds = [
+      ...(autoBanner ? [autoBanner.id] : []),
+      ...next.map((b) => b.id),
+    ];
+    setBusy(true);
+    try {
+      const updated = await reorderPlacementBannersAction(activeTab, orderedIds);
+      mergeTabBanners(activeTab, updated);
+      setStatusMsg('Updated banner slide order.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to reorder slides.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Banners & Featured Slots
+          Banner Manager
         </h1>
         <p className="mt-1 text-xs text-muted">
-          Configure platform notice bars, marquee headlines, and featured project ordering.
+          Configure the Explore Page Banner and News Banner with automatic feeds, manual picks, and custom ads.
         </p>
+      </div>
+
+      {/* Placement Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-border pb-3" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'explore'}
+          onClick={() => {
+            setActiveTab('explore');
+            resetAdForm();
+            setSelectedTargetId('');
+          }}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+            activeTab === 'explore'
+              ? 'bg-btn-primary text-white shadow-sm'
+              : 'border border-border bg-card text-foreground-secondary hover:text-foreground'
+          }`}
+        >
+          <Compass className="h-4 w-4" />
+          <span>Explore Page Banner</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'news'}
+          onClick={() => {
+            setActiveTab('news');
+            resetAdForm();
+            setSelectedTargetId('');
+          }}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+            activeTab === 'news'
+              ? 'bg-btn-primary text-white shadow-sm'
+              : 'border border-border bg-card text-foreground-secondary hover:text-foreground'
+          }`}
+        >
+          <Newspaper className="h-4 w-4" />
+          <span>News Banner</span>
+        </button>
       </div>
 
       {statusMsg && (
@@ -94,135 +383,295 @@ export function AdminBannersPage() {
           {statusMsg}
         </div>
       )}
+      {errorMsg && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-600 dark:text-red-400">
+          {errorMsg}
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-4">
-          <Skeleton className="h-44 w-full rounded-xl" />
-          <Skeleton className="h-44 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-56 w-full rounded-xl" />
         </div>
       ) : (
-        <div className="space-y-5">
-          {banners.map((banner) => (
-            <Card key={banner.slot} padding="lg" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <div className="flex items-center gap-2">
-                  <Megaphone className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm font-bold text-foreground">
-                    {SLOT_LABELS[banner.slot]}
-                  </h2>
-                </div>
-
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={banner.isActive}
-                    onChange={(e) =>
-                      updateLocalField(banner.slot, { isActive: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-border text-primary"
-                  />
-                  Active
-                </label>
+        <div className="space-y-6">
+          {/* 1. Automatic Feed Mode Toggle */}
+          <Card padding="lg" className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <h2 className="text-sm font-bold text-foreground">
+                  {activeTab === 'explore'
+                    ? 'Auto-Show Trending Projects (Highest Views in 24 Hours)'
+                    : 'Auto-Show Newly Added News'}
+                </h2>
+                <Badge variant={autoBanner?.isActive ? 'success' : 'neutral'}>
+                  {autoBanner?.isActive ? 'Auto-Feed On' : 'Manual Only'}
+                </Badge>
               </div>
+              <p className="text-xs text-muted">
+                {activeTab === 'explore'
+                  ? 'Automatically pulls the top viewed approved projects from the last 24 hours alongside your curated picks and ads.'
+                  : 'Automatically displays the newest Engineering & Tech News briefs alongside your pinned items and custom ads.'}
+              </p>
+            </div>
 
-              <Input
-                label="Banner Message"
-                value={banner.message}
-                onChange={(e) => updateLocalField(banner.slot, { message: e.target.value })}
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-xs font-semibold text-foreground">
+              <input
+                type="checkbox"
+                checked={Boolean(autoBanner?.isActive)}
+                disabled={busy}
+                onChange={(e) => handleToggleAutoFeed(e.target.checked)}
+                className="h-4 w-4 rounded border-border text-primary"
               />
+              <span>Enable Auto-Feed</span>
+            </label>
+          </Card>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* 2. Manual Project / News Picker */}
+          <Card padding="lg" className="space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">
+                {activeTab === 'explore'
+                  ? 'Select Project to Feature on Explore Banner'
+                  : 'Select Project or News Item to Feature'}
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Search and pin any approved build{activeTab === 'news' ? ' or news brief' : ''} directly into the banner carousel.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <Input
+                placeholder="Filter by title or author..."
+                value={projectSearch}
+                onChange={(e) => setProjectSearch(e.target.value)}
+              />
+              <Select
+                aria-label="Select item to feature"
+                value={selectedTargetId}
+                onChange={(e) => setSelectedTargetId(e.target.value)}
+                options={[
+                  {
+                    value: '',
+                    label:
+                      activeTab === 'explore'
+                        ? '-- Choose an approved project --'
+                        : '-- Choose a news brief or project --',
+                  },
+                  ...pickerOptions,
+                ]}
+              />
+              <Button
+                type="button"
+                variant="primary"
+                disabled={!selectedTargetId || busy}
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={handleAddManualItem}
+              >
+                Add to Banner
+              </Button>
+            </div>
+          </Card>
+
+          {/* 3. Add / Edit Custom Ad Form */}
+          <Card padding="lg">
+            <form onSubmit={handleSaveCustomAd} className="space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <h2 className="text-sm font-bold text-foreground">
+                  {editingId ? 'Edit Banner Slide' : 'Add Custom Ad'}
+                </h2>
+                {editingId && (
+                  <Button type="button" variant="ghost" size="sm" onClick={resetAdForm} leftIcon={<X className="h-3.5 w-3.5" />}>
+                    Cancel Edit
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input
-                  label="CTA Label"
-                  value={banner.ctaLabel ?? ''}
-                  onChange={(e) => updateLocalField(banner.slot, { ctaLabel: e.target.value })}
-                  placeholder="e.g. Submit Build"
+                  label="Ad Title"
+                  required
+                  value={adTitle}
+                  onChange={(e) => setAdTitle(e.target.value)}
+                  placeholder="e.g. Sponsor PCB Fabrication Promo"
                 />
                 <Input
-                  label="CTA URL (/path or https://...)"
-                  value={banner.ctaUrl ?? ''}
-                  onChange={(e) => updateLocalField(banner.slot, { ctaUrl: e.target.value })}
-                  placeholder="/submit"
+                  label="Subtitle / Tag"
+                  value={adSubtitle}
+                  onChange={(e) => setAdSubtitle(e.target.value)}
+                  placeholder="e.g. Sponsored · 20% off 4-layer boards"
                 />
               </div>
 
-              {banner.isActive && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-xs">
-                  <span className="font-medium text-foreground">{banner.message}</span>
-                  {banner.ctaLabel && (
-                    <span className="font-semibold text-primary">{banner.ctaLabel} →</span>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input
+                  label="Destination Link URL (/path or https://...)"
+                  value={adLinkUrl}
+                  onChange={(e) => setAdLinkUrl(e.target.value)}
+                  placeholder="https://example.com/offer or /submit"
+                />
+                <Input
+                  label="CTA Button Label"
+                  value={adCtaLabel}
+                  onChange={(e) => setAdCtaLabel(e.target.value)}
+                  placeholder="Learn More"
+                />
+              </div>
+
+              {/* Banner Image Upload + Preview */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-foreground">
+                  Banner Image Upload (PNG, JPG, WebP · max 5 MB)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-subtle px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary/50">
+                    <ImagePlus className="h-4 w-4 text-primary" />
+                    <span>{uploadingImage ? 'Uploading...' : 'Upload Banner Image'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      disabled={uploadingImage}
+                      onChange={handleUploadImage}
+                    />
+                  </label>
+                  {adImageUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setAdImageUrl('')}
+                      leftIcon={<X className="h-3.5 w-3.5" />}
+                    >
+                      Remove Image
+                    </Button>
                   )}
                 </div>
-              )}
+
+                {adImageUrl && (
+                  <div className="mt-2 overflow-hidden rounded-xl border border-border bg-surface-subtle">
+                    <img
+                      src={adImageUrl}
+                      alt="Banner preview"
+                      className="h-36 w-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
 
               <div className="flex justify-end">
                 <Button
+                  type="submit"
                   size="sm"
-                  isLoading={savingSlot === banner.slot}
-                  onClick={() => handleSave(banner)}
+                  isLoading={busy}
                   leftIcon={<Save className="h-3.5 w-3.5" />}
                 >
-                  Save Banner
+                  {editingId ? 'Save Changes' : 'Add Custom Ad'}
                 </Button>
               </div>
-            </Card>
-          ))}
+            </form>
+          </Card>
 
-          {/* Featured / Trending Order Manager */}
+          {/* 4. Curated Banner Slides List */}
           <Card padding="lg" className="space-y-4">
-            <div className="flex items-center gap-2 border-b border-border pb-3">
-              <Star className="h-4 w-4 text-primary" />
-              <div>
-                <h2 className="text-sm font-bold text-foreground">
-                  Trending / Featured Projects Order
-                </h2>
-                <p className="text-xs text-muted">
-                  Reorder featured builds or remove items from the homepage spotlight.
-                </p>
-              </div>
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="text-sm font-bold text-foreground">
+                Curated Slides ({curatedBanners.length})
+              </h2>
+              <span className="text-xs text-muted">
+                Reorder, toggle active state, edit, or remove slides.
+              </span>
             </div>
 
-            {featuredProjects.length === 0 ? (
+            {curatedBanners.length === 0 ? (
               <p className="text-xs text-muted">
-                No featured projects selected. Mark builds as Featured from the Moderation Queue.
+                No custom ads or manually pinned items yet. Use the forms above to add one.
               </p>
             ) : (
-              <div className="divide-y divide-border">
-                {featuredProjects.map((proj, idx) => (
+              <div className="space-y-3">
+                {curatedBanners.map((item, idx) => (
                   <div
-                    key={proj.id}
-                    className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                    key={item.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 sm:flex-row sm:items-center"
                   >
-                    <div className="min-w-0">
-                      <span className="mr-2 font-mono text-muted">#{idx + 1}</span>
-                      <span className="font-semibold text-foreground">{proj.title}</span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {item.imageUrl && (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="h-12 w-20 shrink-0 rounded-lg border border-border object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {item.title}
+                          </span>
+                          <Badge variant={item.bannerType === 'custom_ad' ? 'warning' : 'primary'}>
+                            {item.bannerType === 'custom_ad' ? 'Custom Ad' : 'Curated Pick'}
+                          </Badge>
+                          <Badge variant={item.isActive ? 'success' : 'neutral'}>
+                            {item.isActive ? 'Active' : 'Paused'}
+                          </Badge>
+                        </div>
+                        {item.subtitle && (
+                          <p className="truncate text-xs text-muted">{item.subtitle}</p>
+                        )}
+                        {item.linkUrl && (
+                          <p className="inline-flex items-center gap-1 truncate font-mono text-[11px] text-primary">
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                            <span>{item.linkUrl}</span>
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
+
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button
                         size="sm"
-                        variant="outline"
-                        disabled={idx === 0}
-                        onClick={() => handleMoveFeatured(idx, -1)}
-                        aria-label={`Move ${proj.title} up`}
+                        variant="ghost"
+                        disabled={idx === 0 || busy}
+                        onClick={() => handleMoveSlide(idx, -1)}
+                        aria-label="Move up"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="sm"
-                        variant="outline"
-                        disabled={idx === featuredProjects.length - 1}
-                        onClick={() => handleMoveFeatured(idx, 1)}
-                        aria-label={`Move ${proj.title} down`}
+                        variant="ghost"
+                        disabled={idx === curatedBanners.length - 1 || busy}
+                        onClick={() => handleMoveSlide(idx, 1)}
+                        aria-label="Move down"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleUnfeature(proj.id)}
-                        aria-label={`Unfeature ${proj.title}`}
+                        disabled={busy}
+                        onClick={() => handleToggleSlideActive(item)}
                       >
-                        <X className="h-3.5 w-3.5 text-red-500" />
+                        {item.isActive ? 'Pause' : 'Activate'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => startEditSlide(item)}
+                        aria-label="Edit slide"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy}
+                        onClick={() => handleDeleteSlide(item)}
+                        aria-label="Delete slide"
+                        className="text-red-500 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   </div>
