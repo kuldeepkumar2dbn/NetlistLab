@@ -58,7 +58,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
     try {
       const { data, error } = await supabase
         .from('news')
-        .select('*')
+        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, created_at')
         .eq('is_published', true)
         .order('created_at', { ascending: false });
 
@@ -107,7 +107,7 @@ export async function fetchAllNewsAdmin(): Promise<NewsItem[]> {
     try {
       const { data, error } = await supabase
         .from('news')
-        .select('*')
+        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data) {
@@ -330,7 +330,7 @@ export async function fetchActiveOpportunities(): Promise<OpportunityItem[]> {
     try {
       const { data, error } = await supabase
         .from('opportunities')
-        .select('*')
+        .select('id, title, opportunity_type, organization, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
         .or('is_active.eq.true,is_published.eq.true')
         .order('created_at', { ascending: false });
 
@@ -352,7 +352,7 @@ export async function fetchAllOpportunitiesAdmin(): Promise<OpportunityItem[]> {
     try {
       const { data, error } = await supabase
         .from('opportunities')
-        .select('*')
+        .select('id, title, opportunity_type, organization, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data) {
@@ -586,7 +586,7 @@ export async function fetchApprovedMentors(): Promise<MentorApplicationItem[]> {
     try {
       const { data, error } = await supabase
         .from('mentor_applications')
-        .select('*')
+        .select('id, user_id, full_name, headline, domain, qualifications, experience_years, experience_details, featured_projects, portfolio_url, linkedin_url, avatar_url, bio, status, created_at')
         .eq('status', 'approved')
         .order('created_at', { ascending: false });
 
@@ -608,7 +608,7 @@ export async function fetchAllMentorApplications(): Promise<MentorApplicationIte
     try {
       const { data, error } = await supabase
         .from('mentor_applications')
-        .select('*')
+        .select('id, user_id, full_name, headline, domain, qualifications, experience_years, experience_details, featured_projects, portfolio_url, linkedin_url, avatar_url, bio, status, reviewed_by, reviewed_at, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data) {

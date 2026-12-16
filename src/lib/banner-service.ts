@@ -100,7 +100,7 @@ export async function fetchPlacementBanners(
     try {
       let query = supabase
         .from('site_banners')
-        .select('*')
+        .select('id, placement, banner_type, project_id, title, subtitle, message, image_url, link_url, cta_label, cta_url, is_active, sort_order, updated_at')
         .is('slot', null)
         .order('sort_order', { ascending: true })
         .order('updated_at', { ascending: false });

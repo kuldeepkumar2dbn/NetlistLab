@@ -146,7 +146,7 @@ export async function fetchAdminAccessGrants(): Promise<AdminAccessGrantItem[]> 
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase
       .from('admin_access_grants')
-      .select('*')
+      .select('id, email, role, permissions, user_id, is_active, created_at, updated_at')
       .order('created_at', { ascending: false });
 
     if (!error && data) {

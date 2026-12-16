@@ -335,7 +335,7 @@ export async function fetchSiteBanners(): Promise<SiteBannerItem[]> {
     try {
       const { data, error } = await supabase
         .from('site_banners')
-        .select('*')
+        .select('id, slot, is_active, message, cta_label, cta_url, updated_at')
         .order('slot', { ascending: true });
 
       if (!error && data && data.length > 0) {
@@ -434,7 +434,7 @@ export async function fetchAdminAuditLogs(): Promise<AdminAuditLogItem[]> {
     try {
       const { data, error } = await supabase
         .from('admin_audit_logs')
-        .select('*')
+        .select('id, admin_id, action, target_type, target_id, details, created_at')
         .order('created_at', { ascending: false })
         .limit(50);
 

@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
   build: {
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks: {

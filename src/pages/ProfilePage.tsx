@@ -166,17 +166,16 @@ export function ProfilePage() {
       if (!supabase) return;
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select(
           'id, username, full_name, display_name, avatar_url, bio, institute, website_url, github_url, linkedin_url, collaboration_status',
         )
         .eq('username', cleanUsername)
-        .eq('is_suspended', false)
         .maybeSingle();
 
       let row: Record<string, unknown> | null = data as Record<string, unknown> | null;
 
-      // Fallback minimal query if extended profile columns aren't migrated yet
+      // Fallback minimal query if public_profiles view isn't migrated yet
       if (error) {
         const minimal = await supabase
           .from('profiles')

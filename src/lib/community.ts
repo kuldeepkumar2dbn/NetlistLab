@@ -142,14 +142,14 @@ export async function listCommunityThreads(): Promise<CommunityThread[]> {
     try {
       const { data: rows, error } = await supabase
         .from('community_threads')
-        .select('*')
+        .select('id, slug, ecosystem, title, body, tags, author_name, author_username, author_avatar_url, simulation_url, schematic_image_url, linked_project_slug, linked_project_title, is_solved, upvotes, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && rows && rows.length > 0) {
         const threadIds = rows.map((r) => r.id);
         const { data: replyRows } = await supabase
           .from('community_replies')
-          .select('*')
+          .select('id, thread_id, author_name, author_username, author_avatar_url, body, simulation_url, upvotes, created_at')
           .in('thread_id', threadIds)
           .order('created_at', { ascending: true });
 
@@ -218,7 +218,7 @@ export async function createCommunityThread(input: CreateThreadInput): Promise<C
             ? sanitizeTextInput(input.linkedProjectTitle, 180)
             : null,
         })
-        .select('*')
+        .select('id, slug, ecosystem, title, body, tags, author_name, author_username, author_avatar_url, simulation_url, schematic_image_url, linked_project_slug, linked_project_title, is_solved, upvotes, created_at')
         .single();
 
       if (!error && data) {
@@ -276,7 +276,7 @@ export async function createCommunityReply(input: CreateReplyInput): Promise<Com
           body: safeBody,
           simulation_url: safeSimUrl ?? null,
         })
-        .select('*')
+        .select('id, thread_id, author_name, author_username, author_avatar_url, body, simulation_url, upvotes, created_at')
         .single();
 
       if (!error && data) {
