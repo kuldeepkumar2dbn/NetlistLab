@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
-import { AlertCircle, CheckCircle2, Lock } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Lock, ShieldAlert } from 'lucide-react';
 import { Button, Card, Input } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import { supabase } from '../lib/supabase';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.'),
@@ -33,6 +34,30 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [resetMode, setResetMode] = useState(false);
+  const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
+  const [cooldownSec, setCooldownSec] = useState<number>(0);
+
+  const isLocked = !resetMode && cooldownSec > 0;
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSec((prev) => {
+        if (prev <= 1) {
+          setAttemptsRemaining(null);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSec]);
+
+  function formatCountdown(totalSec: number): string {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
 
   async function handleGoogleLogin() {
     setError(null);
@@ -63,6 +88,8 @@ export function LoginPage() {
       return;
     }
 
+    if (isLocked) return;
+
     const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? 'Invalid credentials.');
@@ -70,6 +97,65 @@ export function LoginPage() {
     }
 
     setIsSubmitting(true);
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+    if (isConfigured && supabase && supabaseUrl && supabaseAnonKey) {
+      try {
+        const resp = await fetch(`${supabaseUrl}/functions/v1/auth-login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: supabaseAnonKey,
+          },
+          body: JSON.stringify({
+            email: parsed.data.email,
+            password: parsed.data.password,
+          }),
+        });
+
+        // If Edge Function is deployed (not 404), use its lockout/auth response
+        if (resp.status !== 404) {
+          const payload = (await resp.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+            locked?: boolean;
+            retryAfterSec?: number;
+            attemptsRemaining?: number;
+            session?: { access_token?: string; refresh_token?: string };
+          };
+
+          if (resp.ok && payload.session?.access_token && payload.session?.refresh_token) {
+            await supabase.auth.setSession({
+              access_token: payload.session.access_token,
+              refresh_token: payload.session.refresh_token,
+            });
+            setAttemptsRemaining(null);
+            setCooldownSec(0);
+            setIsSubmitting(false);
+            navigate(safeNext);
+            return;
+          }
+
+          setIsSubmitting(false);
+          if (payload.locked) {
+            setCooldownSec(Math.max(1, payload.retryAfterSec ?? 180));
+            setAttemptsRemaining(0);
+            setError(null);
+          } else {
+            if (typeof payload.attemptsRemaining === 'number') {
+              setAttemptsRemaining(payload.attemptsRemaining);
+            }
+            setError(payload.error ?? 'Invalid email or password.');
+          }
+          return;
+        }
+      } catch {
+        // Fallback to standard signIn if network/Edge Function is unavailable
+      }
+    }
+
     const res = await signIn(parsed.data.email, parsed.data.password);
     setIsSubmitting(false);
 
@@ -103,7 +189,29 @@ export function LoginPage() {
           </div>
         )}
 
-        {error && (
+        {isLocked && (
+          <div
+            className="mt-4 flex items-start gap-3 rounded-xl border border-[#DC2626]/40 bg-[#DC2626]/10 p-3.5 text-sm text-[#DC2626] dark:border-[#F43F5E]/40 dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]"
+            role="alert"
+          >
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-semibold">
+                Too many failed login attempts
+              </p>
+              <p className="text-xs leading-relaxed">
+                Email &amp; password sign-in is temporarily locked for security. You can still use{' '}
+                <strong className="font-semibold">Continue with Google</strong> below, or retry in:
+              </p>
+              <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DC2626]/30 bg-card px-2.5 py-1 font-mono text-sm font-bold text-[#DC2626] dark:border-[#F43F5E]/35 dark:text-[#F43F5E]">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{formatCountdown(cooldownSec)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && !isLocked && (
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300" role="alert">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
@@ -175,22 +283,38 @@ export function LoginPage() {
             type="email"
             autoComplete="email"
             required
+            disabled={isLocked}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
           />
 
           {!resetMode && (
-            <Input
-              label="Password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••"
-            />
+            <div className="space-y-1.5">
+              <Input
+                label="Password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                disabled={isLocked}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••"
+              />
+              {!isLocked &&
+                attemptsRemaining !== null &&
+                attemptsRemaining >= 1 &&
+                attemptsRemaining <= 4 && (
+                  <p
+                    className="text-xs font-medium text-[#DC2626] dark:text-[#F43F5E]"
+                    role="status"
+                  >
+                    Invalid email or password. {attemptsRemaining} attempt
+                    {attemptsRemaining === 1 ? '' : 's'} remaining before a 3-minute cooldown.
+                  </p>
+                )}
+            </div>
           )}
 
           <div className="flex items-center justify-end">
@@ -207,8 +331,17 @@ export function LoginPage() {
             </button>
           </div>
 
-          <Button type="submit" className="w-full" isLoading={isSubmitting}>
-            {resetMode ? 'Send reset link' : 'Log in'}
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isLocked}
+            isLoading={isSubmitting}
+          >
+            {resetMode
+              ? 'Send reset link'
+              : isLocked
+                ? `Locked (${formatCountdown(cooldownSec)})`
+                : 'Log in'}
           </Button>
         </form>
 
