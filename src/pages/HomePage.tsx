@@ -55,32 +55,43 @@ export function HomePage() {
           </div>
         </div>
       )}
-      {/* Compact Top Intro Strip + Split Showcase Banner Carousel */}
-      <section className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
-        <div className="mb-4 flex flex-col justify-between gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-800 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant="primary">NetlistLab</Badge>
-            <p className="text-sm font-medium text-foreground">
-              Where Hardware, Software &amp; AI Builders Showcase Real Work
-            </p>
+      {/* Compact Top Intro Strip + Split Showcase Banner Carousel with Ambient Hero Glow */}
+      <section className="relative overflow-hidden">
+        {/* Ambient corner glows (homepage hero only) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#0069FD] opacity-[0.12] blur-3xl dark:opacity-[0.22]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-[#DC2626] opacity-[0.12] blur-3xl dark:bg-[#E11D48] dark:opacity-[0.22]"
+        />
+        <div className="relative mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
+          <div className="mb-4 flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge variant="primary">NetlistLab</Badge>
+              <p className="text-sm font-medium text-foreground">
+                Where Hardware, Software &amp; AI Builders Showcase Real Work
+              </p>
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-3">
+              <Link to="/submit">
+                <Button variant="outline" size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />}>
+                  Submit Build
+                </Button>
+              </Link>
+              <Link
+                to="/explore"
+                className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#0069FD] hover:underline"
+              >
+                <span>Explore All</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-shrink-0 items-center gap-3">
-            <Link to="/submit">
-              <Button variant="outline" size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />}>
-                Submit Build
-              </Button>
-            </Link>
-            <Link
-              to="/explore"
-              className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary hover:underline"
-            >
-              <span>Explore All</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
 
-        <HeroShowcaseBanner />
+          <HeroShowcaseBanner />
+        </div>
       </section>
 
       {/* Categories Highlight */}
@@ -88,37 +99,70 @@ export function HomePage() {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-              Browse by Discipline
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <span className="h-6 w-1 rounded-full bg-[#0069FD]" aria-hidden="true" />
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Browse by <span className="text-[#DC2626] dark:text-[#F43F5E]">Discipline</span>
+              </h2>
+            </div>
             <p className="mt-1 text-sm text-foreground-secondary">
               One universal platform tailored to the documentation each engineering domain needs.
             </p>
           </div>
           <Link
             to="/categories"
-            className="hidden text-sm font-medium text-primary hover:underline sm:inline-flex sm:items-center sm:gap-1"
+            className="hidden text-sm font-semibold text-[#0069FD] hover:underline sm:inline-flex sm:items-center sm:gap-1"
           >
             All categories <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {categories.map((cat) => (
-            <Link key={cat.id} to={`/categories/${cat.slug}`} className="group block">
-              <Card hoverable padding="sm" className="h-full">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-btn-primary group-hover:text-white dark:bg-blue-950/60 dark:text-blue-300">
-                  <CategoryIcon iconName={cat.icon_name} className="h-5 w-5" />
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-foreground group-hover:text-primary">
-                  {cat.name}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
-                  {cat.description}
-                </p>
-              </Card>
-            </Link>
-          ))}
+          {categories.map((cat, idx) => {
+            const isCrimson = idx % 2 === 1;
+            return (
+              <Link key={cat.id} to={`/categories/${cat.slug}`} className="group block">
+                <Card
+                  hoverable
+                  padding="sm"
+                  className={`relative flex h-full flex-col justify-between overflow-hidden transition-all ${
+                    isCrimson
+                      ? 'hover:border-[#DC2626]/40 hover:shadow-[0_0_24px_rgba(220,38,38,0.10)] dark:hover:border-[#F43F5E]/40 dark:hover:shadow-[0_0_24px_rgba(244,63,94,0.16)]'
+                      : 'hover:border-[#0069FD]/40 hover:shadow-[0_0_24px_rgba(0,105,253,0.10)] dark:hover:shadow-[0_0_24px_rgba(0,105,253,0.18)]'
+                  }`}
+                >
+                  <div>
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
+                        isCrimson
+                          ? 'bg-[#DC2626]/10 text-[#DC2626] group-hover:bg-[#DC2626] group-hover:text-white dark:bg-[#F43F5E]/15 dark:text-[#F43F5E] dark:group-hover:bg-[#E11D48] dark:group-hover:text-white'
+                          : 'bg-[#0069FD]/10 text-[#0069FD] group-hover:bg-[#0069FD] group-hover:text-white'
+                      }`}
+                    >
+                      <CategoryIcon iconName={cat.icon_name} className="h-5 w-5" />
+                    </div>
+                    <h3
+                      className={`mt-3 text-base font-semibold text-foreground transition-colors ${
+                        isCrimson
+                          ? 'group-hover:text-[#DC2626] dark:group-hover:text-[#F43F5E]'
+                          : 'group-hover:text-[#0069FD]'
+                      }`}
+                    >
+                      {cat.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
+                      {cat.description}
+                    </p>
+                  </div>
+                  <div
+                    className={`mt-3 h-0.5 w-8 rounded-full transition-all duration-300 group-hover:w-full ${
+                      isCrimson ? 'bg-[#DC2626]/60 dark:bg-[#F43F5E]/70' : 'bg-[#0069FD]/60'
+                    }`}
+                  />
+                </Card>
+              </Link>
+            );
+          })}
         </div>
         </div>
       </section>

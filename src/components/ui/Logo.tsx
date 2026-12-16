@@ -94,12 +94,12 @@ export function Logo() {
       {/* Wordmark + </> + Subtext */}
       <div className="flex flex-col leading-none">
         <div className="flex items-start gap-0.5">
-          <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white md:text-lg">
-            Netlist<span className="text-[#0088ff]">Lab</span>
+          <span className="text-base font-extrabold tracking-tight text-[#09090b] dark:text-white md:text-lg">
+            Netlist<span className="text-[#DC2626] dark:text-[#F43F5E]">Lab</span>
           </span>
           <svg
             viewBox="0 0 24 16"
-            className="mt-0.5 h-3 w-4 text-[#0088ff]"
+            className="mt-0.5 h-3 w-4 text-[#DC2626] dark:text-[#F43F5E]"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
@@ -114,8 +114,8 @@ export function Logo() {
           </svg>
         </div>
         <span className="mt-0.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-zinc-400">
-          Projects <span className="text-[#0088ff]">•</span> Skills{' '}
-          <span className="text-[#0088ff]">•</span> Collaboration
+          Projects <span className="text-[#0069FD]">•</span> Skills{' '}
+          <span className="text-[#DC2626] dark:text-[#F43F5E]">•</span> Collaboration
         </span>
       </div>
     </div>

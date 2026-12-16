@@ -39,13 +39,21 @@ export function HeroShowcaseBanner() {
           touchPaused ? '[animation-play-state:paused]' : ''
         }`}
       >
-        {marqueeSlides.map(({ slide, isDuplicate }, index) => (
+        {marqueeSlides.map(({ slide, isDuplicate }, index) => {
+          const isFeaturedSlide = slide.type === 'trending' || index % slides.length === 0;
+          return (
           <div
             key={`${slide.id}-${isDuplicate ? 'dup' : 'orig'}-${index}`}
             aria-hidden={isDuplicate}
             className="w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]"
           >
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[215px] lg:flex-row lg:items-stretch">
+            <article
+              className={`flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors lg:h-[215px] lg:flex-row lg:items-stretch ${
+                isFeaturedSlide
+                  ? 'border-[#0069FD]/40 hover:border-[#0069FD]/70'
+                  : 'border-border hover:border-[#0069FD]/40'
+              }`}
+            >
               {/* Left Column (44% desktop, top on mobile): Crisp Visual */}
               <Link
                 to={slide.ctaLink}
@@ -67,7 +75,13 @@ export function HeroShowcaseBanner() {
               <div className="flex w-full flex-col justify-between p-4 md:p-5 lg:w-[56%]">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant={badgeVariantByType[slide.type]}>{slide.badgeLabel}</Badge>
+                    {isFeaturedSlide ? (
+                      <span className="inline-flex items-center rounded-full border border-[#0069FD]/30 bg-[#0069FD]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0069FD]">
+                        {slide.badgeLabel}
+                      </span>
+                    ) : (
+                      <Badge variant={badgeVariantByType[slide.type]}>{slide.badgeLabel}</Badge>
+                    )}
                     <Link
                       to={`/profile/${slide.authorUsername}`}
                       tabIndex={isDuplicate ? -1 : undefined}
@@ -108,13 +122,24 @@ export function HeroShowcaseBanner() {
                     tabIndex={isDuplicate ? -1 : undefined}
                     className="shrink-0"
                   >
-                    <Button size="sm">{slide.ctaText}</Button>
+                    <Button
+                      size="sm"
+                      variant={isFeaturedSlide ? 'danger' : 'primary'}
+                      className={
+                        isFeaturedSlide
+                          ? 'border-transparent !bg-[#DC2626] text-white hover:!bg-[#BE123C] dark:!bg-[#E11D48] dark:hover:!bg-[#BE123C]'
+                          : 'border-transparent !bg-[#0069FD] text-white hover:!bg-[#0055D4]'
+                      }
+                    >
+                      {slide.ctaText}
+                    </Button>
                   </Link>
                 </div>
               </div>
             </article>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

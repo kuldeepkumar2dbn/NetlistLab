@@ -59,9 +59,9 @@ export function Navbar() {
   }
 
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap flex-shrink-0 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+    `whitespace-nowrap flex-shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+        ? 'bg-[#0069FD] text-white shadow-sm'
         : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
     }`;
 
@@ -181,7 +181,11 @@ export function Navbar() {
                 </Button>
               </Link>
               <Link to="/register" className="flex-shrink-0">
-                <Button variant="primary" size="sm" className="whitespace-nowrap">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="whitespace-nowrap border-transparent !bg-[#DC2626] text-white hover:!bg-[#BE123C] dark:!bg-[#E11D48] dark:hover:!bg-[#BE123C]"
+                >
                   Sign up
                 </Button>
               </Link>
@@ -225,7 +229,7 @@ export function Navbar() {
                 className={({ isActive }) =>
                   `rounded-lg px-3 py-2 text-sm font-medium ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+                      ? 'bg-[#0069FD] text-white'
                       : 'text-foreground-secondary hover:bg-surface-subtle'
                   }`
                 }
