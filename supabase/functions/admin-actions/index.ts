@@ -20,19 +20,138 @@ Deno.serve(async (req) => {
 
     const actorId = authData.user.id;
 
-    // Server-side admin verification (never trust client state)
+    // Server-side admin/subadmin verification (never trust client state)
     const { data: actorProfile } = await adminClient
       .from('profiles')
-      .select('id, role, is_suspended')
+      .select('id, role, admin_permissions, is_suspended')
       .eq('id', actorId)
       .maybeSingle();
 
-    if (!actorProfile || actorProfile.role !== 'admin' || actorProfile.is_suspended) {
+    if (
+      !actorProfile ||
+      actorProfile.is_suspended ||
+      (actorProfile.role !== 'admin' && actorProfile.role !== 'subadmin')
+    ) {
       return jsonResponse({ error: 'Forbidden: Administrator privileges required' }, 403);
     }
 
+    const isFullAdmin = actorProfile.role === 'admin';
+    const perms = (actorProfile.admin_permissions as Record<string, boolean> | null) ?? {};
+    const hasPerm = (key: string) => isFullAdmin || Boolean(perms[key]);
+
     const body = await req.json();
     const { action } = body as { action: string };
+
+    if (action === 'delete_content') {
+      const { entityType, targetId } = body as {
+        entityType: 'project' | 'news' | 'opportunity' | 'mentor' | 'banner';
+        targetId: string;
+      };
+
+      const configMap: Record<
+        string,
+        { table: string; perm: string; auditAction: string; selectCols: string }
+      > = {
+        project: {
+          table: 'projects',
+          perm: 'can_moderate_projects',
+          auditAction: 'delete_project',
+          selectCols: 'id, title, slug, thumbnail_url',
+        },
+        news: {
+          table: 'news',
+          perm: 'can_manage_news',
+          auditAction: 'delete_news',
+          selectCols: 'id, title, slug, image_url',
+        },
+        opportunity: {
+          table: 'opportunities',
+          perm: 'can_manage_opportunities',
+          auditAction: 'delete_opportunity',
+          selectCols: 'id, title',
+        },
+        mentor: {
+          table: 'mentor_applications',
+          perm: 'can_approve_mentors',
+          auditAction: 'delete_mentor',
+          selectCols: 'id, full_name, avatar_url',
+        },
+        banner: {
+          table: 'site_banners',
+          perm: 'can_manage_banners',
+          auditAction: 'delete_banner',
+          selectCols: 'id, title, image_url',
+        },
+      };
+
+      const cfg = configMap[entityType];
+      if (!cfg || !targetId) {
+        return jsonResponse({ error: 'Invalid delete_content parameters' }, 400);
+      }
+      if (!hasPerm(cfg.perm)) {
+        return jsonResponse({ error: `Forbidden: Missing ${cfg.perm} permission` }, 403);
+      }
+
+      const { data: existingRow } = await adminClient
+        .from(cfg.table)
+        .select(cfg.selectCols)
+        .eq('id', targetId)
+        .maybeSingle();
+
+      // Clean up internal Supabase Storage files if stored in our buckets
+      const candidateUrls: string[] = [];
+      if (existingRow) {
+        const rowAny = existingRow as Record<string, unknown>;
+        for (const key of ['thumbnail_url', 'image_url', 'avatar_url']) {
+          const val = rowAny[key];
+          if (typeof val === 'string' && val.includes('/storage/v1/object/public/')) {
+            candidateUrls.push(val);
+          }
+        }
+      }
+      for (const mediaUrl of candidateUrls) {
+        try {
+          const afterPublic = mediaUrl.split('/storage/v1/object/public/')[1];
+          if (afterPublic) {
+            const slashIdx = afterPublic.indexOf('/');
+            if (slashIdx > 0) {
+              const bucket = afterPublic.slice(0, slashIdx);
+              const objectPath = decodeURIComponent(afterPublic.slice(slashIdx + 1));
+              await adminClient.storage.from(bucket).remove([objectPath]);
+            }
+          }
+        } catch {
+          // Ignore storage cleanup errors
+        }
+      }
+
+      const { error: delError } = await adminClient
+        .from(cfg.table)
+        .delete()
+        .eq('id', targetId);
+
+      if (delError) {
+        return jsonResponse({ error: `Failed to delete ${entityType}: ${delError.message}` }, 500);
+      }
+
+      const metaRow = (existingRow as Record<string, unknown> | null) ?? {};
+      await adminClient.from('admin_audit_logs').insert({
+        actor_id: actorId,
+        action: cfg.auditAction,
+        target_type: entityType,
+        target_id: targetId,
+        metadata: {
+          title: (metaRow.title as string) ?? (metaRow.full_name as string) ?? null,
+          slug: (metaRow.slug as string) ?? null,
+        },
+      });
+
+      return jsonResponse({ ok: true, deletedId: targetId });
+    }
+
+    if (!isFullAdmin && !(action === 'moderate_project' && hasPerm('can_moderate_projects'))) {
+      return jsonResponse({ error: 'Forbidden: Full administrator privileges required' }, 403);
+    }
 
     if (action === 'moderate_project') {
       const { projectId, decision, feedback } = body as {

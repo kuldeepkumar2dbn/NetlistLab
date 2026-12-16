@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Briefcase, ExternalLink, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { Badge, Button, Card, Input, Select, Skeleton, Textarea } from '../../components/ui';
+import { deleteAdminContent } from '../../lib/admin-delete-service';
 import {
-  deleteOpportunityAction,
   fetchAllOpportunitiesAdmin,
   saveOpportunityAction,
   toggleOpportunityActiveAction,
@@ -27,6 +28,7 @@ export function AdminOpportunitiesPage() {
   const [items, setItems] = useState<OpportunityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<OpportunityItem | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -132,9 +134,10 @@ export function AdminOpportunitiesPage() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const updated = await deleteOpportunityAction(item.id);
-      setItems(updated);
+      await deleteAdminContent('opportunity', item.id, item.title);
+      setItems((prev) => prev.filter((x) => x.id !== item.id));
       if (editingId === item.id) resetForm();
+      setDeleteTarget(null);
       setStatusMsg(`Deleted "${item.title}".`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to delete opportunity.');
@@ -318,13 +321,13 @@ export function AdminOpportunitiesPage() {
                   </Button>
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="danger"
                     disabled={busy}
-                    onClick={() => handleDelete(item)}
+                    onClick={() => setDeleteTarget(item)}
                     aria-label="Delete"
-                    className="text-red-500 hover:text-red-600"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    Delete
                   </Button>
                 </div>
               </div>
@@ -332,6 +335,15 @@ export function AdminOpportunitiesPage() {
           </div>
         )}
       </Card>
+
+      <DeleteConfirmModal
+        open={Boolean(deleteTarget)}
+        itemTitle={deleteTarget?.title ?? ''}
+        entityLabel="opportunity"
+        busy={busy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
     </div>
   );
 }

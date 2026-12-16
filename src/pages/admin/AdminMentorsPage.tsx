@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, ExternalLink, GraduationCap, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GraduationCap, Trash2, XCircle } from 'lucide-react';
+import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../../components/ui';
+import { deleteAdminContent } from '../../lib/admin-delete-service';
 import {
   fetchAllMentorApplications,
   reviewMentorApplicationAction,
@@ -37,6 +39,7 @@ export function AdminMentorsPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<MentorStatus | 'all'>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MentorApplicationItem | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -71,6 +74,22 @@ export function AdminMentorsPage() {
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteMentor(app: MentorApplicationItem) {
+    setBusyId(app.id);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      await deleteAdminContent('mentor', app.id, app.fullName);
+      setItems((prev) => prev.filter((item) => item.id !== app.id));
+      setDeleteTarget(null);
+      setStatusMsg(`Deleted mentor "${app.fullName}".`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to delete mentor.');
     } finally {
       setBusyId(null);
     }
@@ -171,6 +190,15 @@ export function AdminMentorsPage() {
                       Reject
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={busyId === app.id}
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    onClick={() => setDeleteTarget(app)}
+                  >
+                    Delete
+                  </Button>
                 </div>
               </div>
 
@@ -250,12 +278,32 @@ export function AdminMentorsPage() {
                     </p>
                   </div>
                 </div>
-                <Badge variant="success">Live</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="success">Live</Badge>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={busyId === m.id}
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    onClick={() => setDeleteTarget(m)}
+                  >
+                    Delete
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
         </Card>
       )}
+
+      <DeleteConfirmModal
+        open={Boolean(deleteTarget)}
+        itemTitle={deleteTarget?.fullName ?? ''}
+        entityLabel="mentor"
+        busy={Boolean(deleteTarget && busyId === deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDeleteMentor(deleteTarget)}
+      />
     </div>
   );
 }

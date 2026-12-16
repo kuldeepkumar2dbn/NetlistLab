@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, ImagePlus, Newspaper, Plus, Trash2 } from 'lucide-react';
+import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { Badge, Button, Card, Input, Select, Skeleton, Textarea } from '../../components/ui';
+import { deleteAdminContent } from '../../lib/admin-delete-service';
 import { uploadBannerImage } from '../../lib/banner-service';
 import {
   createNewsAction,
-  deleteNewsAction,
   fetchAllNewsAdmin,
   toggleNewsPublishedAction,
   type NewsItem,
@@ -22,6 +23,7 @@ export function AdminNewsPage() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<NewsItem | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -105,8 +107,9 @@ export function AdminNewsPage() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const updated = await deleteNewsAction(item.id);
-      setItems(updated);
+      await deleteAdminContent('news', item.id, item.title);
+      setItems((prev) => prev.filter((x) => x.id !== item.id));
+      setDeleteTarget(null);
       setStatusMsg(`Deleted "${item.title}".`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to delete news.');
@@ -271,13 +274,13 @@ export function AdminNewsPage() {
                   </Button>
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="danger"
                     disabled={busy}
-                    onClick={() => handleDelete(item)}
+                    onClick={() => setDeleteTarget(item)}
                     aria-label="Delete news"
-                    className="text-red-500 hover:text-red-600"
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    Delete
                   </Button>
                 </div>
               </div>
@@ -285,6 +288,15 @@ export function AdminNewsPage() {
           </div>
         )}
       </Card>
+
+      <DeleteConfirmModal
+        open={Boolean(deleteTarget)}
+        itemTitle={deleteTarget?.title ?? ''}
+        entityLabel="news article"
+        busy={busy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
     </div>
   );
 }

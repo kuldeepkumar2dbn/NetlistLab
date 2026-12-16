@@ -13,8 +13,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { Badge, Button, Card, Input, Select, Skeleton } from '../../components/ui';
 import { NEWS_ARTICLES } from '../../config/news-data';
+import { deleteAdminContent } from '../../lib/admin-delete-service';
 import { fetchAdminProjects, type AdminProjectItem } from '../../lib/admin-service';
 import {
   deletePlacementBannerAction,
@@ -32,6 +34,7 @@ export function AdminBannersPage() {
   const [approvedProjects, setApprovedProjects] = useState<AdminProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PlacementBannerItem | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -291,9 +294,13 @@ export function AdminBannersPage() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const updated = await deletePlacementBannerAction(item.id, activeTab);
+      await deleteAdminContent('banner', item.id, item.title);
+      const updated = await deletePlacementBannerAction(item.id, activeTab).catch(() =>
+        curatedBanners.filter((b) => b.id !== item.id),
+      );
       mergeTabBanners(activeTab, updated);
       if (editingId === item.id) resetAdForm();
+      setDeleteTarget(null);
       setStatusMsg(`Deleted "${item.title}".`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to delete banner slide.');
@@ -665,13 +672,13 @@ export function AdminBannersPage() {
                       </Button>
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="danger"
                         disabled={busy}
-                        onClick={() => handleDeleteSlide(item)}
+                        onClick={() => setDeleteTarget(item)}
                         aria-label="Delete slide"
-                        className="text-red-500 hover:text-red-600"
+                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
                       </Button>
                     </div>
                   </div>
@@ -681,6 +688,15 @@ export function AdminBannersPage() {
           </Card>
         </div>
       )}
+
+      <DeleteConfirmModal
+        open={Boolean(deleteTarget)}
+        itemTitle={deleteTarget?.title ?? ''}
+        entityLabel="banner slide"
+        busy={busy}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDeleteSlide(deleteTarget)}
+      />
     </div>
   );
 }

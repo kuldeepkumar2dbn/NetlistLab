@@ -12,11 +12,12 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { ProjectVideoPlayer } from '../../components/engine/ProjectVideoPlayer';
-import { Badge, Button, Card, EmptyState, Input, Skeleton } from '../../components/ui';
+import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../../components/ui';
+import { deleteAdminContent } from '../../lib/admin-delete-service';
 import { scanForLeakedSecrets } from '../../lib/security';
 import {
-  deleteAdminProjectAction,
   fetchAdminProjects,
   moderateProjectAction,
   toggleFeaturedProjectAction,
@@ -36,6 +37,7 @@ export function AdminModerationPage() {
   const [projects, setProjects] = useState<AdminProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [inspecting, setInspecting] = useState<AdminProjectItem | null>(null);
   const [rejectNote, setRejectNote] = useState('');
@@ -49,18 +51,25 @@ export function AdminModerationPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const categories = useMemo(
+    () => Array.from(new Set(projects.map((p) => p.categoryName))).sort(),
+    [projects],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return projects.filter((p) => {
       if (statusTab !== 'all' && p.moderationStatus !== statusTab) return false;
+      if (categoryFilter !== 'all' && p.categoryName !== categoryFilter) return false;
       if (!q) return true;
       return (
         p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
         p.authorUsername.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q)
       );
     });
-  }, [projects, statusTab, query]);
+  }, [projects, statusTab, categoryFilter, query]);
 
   async function handleModerate(projectId: string, status: ModerationStatus, note?: string) {
     if (status === 'rejected' && (!note || note.trim().length < 3)) {
@@ -103,14 +112,17 @@ export function AdminModerationPage() {
     }
   }
 
-  async function handleDelete(projectId: string) {
-    setBusyId(projectId);
+  async function handleDelete(project: AdminProjectItem) {
+    setBusyId(project.id);
+    setFeedback(null);
     try {
-      await deleteAdminProjectAction(projectId);
-      setProjects((prev) => prev.filter((p) => p.id !== projectId));
-      if (inspecting?.id === projectId) setInspecting(null);
+      await deleteAdminContent('project', project.id, project.title);
+      setProjects((prev) => prev.filter((p) => p.id !== project.id));
+      if (inspecting?.id === project.id) setInspecting(null);
       setDeleteTarget(null);
-      setFeedback('Project deleted.');
+      setFeedback(`Deleted "${project.title}".`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to delete project.');
     } finally {
       setBusyId(null);
     }
@@ -128,14 +140,26 @@ export function AdminModerationPage() {
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search title, author, category..."
-            className="h-9 pl-8 text-xs"
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            aria-label="Filter by category"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            options={[
+              { value: 'all', label: 'All Categories' },
+              ...categories.map((c) => ({ value: c, label: c })),
+            ]}
+            className="h-9 w-44 text-xs"
           />
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search title, slug, author..."
+              className="h-9 pl-8 text-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -208,6 +232,15 @@ export function AdminModerationPage() {
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <a
+                  href={`/projects/${project.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="View live project"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
                 <Button
                   size="sm"
                   variant="outline"
@@ -225,14 +258,34 @@ export function AdminModerationPage() {
                 >
                   {project.isFeatured ? 'Unfeature' : 'Feature'}
                 </Button>
+                {project.moderationStatus === 'approved' ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busyId === project.id}
+                    onClick={() => handleModerate(project.id, 'rejected', 'Unpublished by administrator')}
+                  >
+                    Hide
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={busyId === project.id}
+                    onClick={() => handleModerate(project.id, 'approved')}
+                    leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                  >
+                    Approve
+                  </Button>
+                )}
                 <Button
                   size="sm"
-                  variant="primary"
+                  variant="danger"
                   disabled={busyId === project.id}
-                  onClick={() => handleModerate(project.id, 'approved')}
-                  leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+                  onClick={() => setDeleteTarget(project)}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                 >
-                  Approve
+                  Delete
                 </Button>
               </div>
             </Card>
@@ -365,9 +418,9 @@ export function AdminModerationPage() {
                   </Button>
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant="danger"
                     onClick={() => setDeleteTarget(inspecting)}
-                    leftIcon={<Trash2 className="h-3.5 w-3.5 text-red-500" />}
+                    leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                   >
                     Delete
                   </Button>
@@ -378,35 +431,14 @@ export function AdminModerationPage() {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
-          onClick={() => setDeleteTarget(null)}
-        >
-          <Card padding="lg" className="w-full max-w-md space-y-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-foreground">Confirm Project Deletion</h3>
-            <p className="text-xs leading-relaxed text-foreground-secondary">
-              Are you sure you want to permanently delete{' '}
-              <strong className="text-foreground">{deleteTarget.title}</strong>? This action is
-              logged in the admin audit log.
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDeleteTarget(null)}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={busyId === deleteTarget.id}
-                onClick={() => handleDelete(deleteTarget.id)}
-              >
-                Delete Permanently
-              </Button>
-            </div>
-          </Card>
-        </div>
-      )}
+      <DeleteConfirmModal
+        open={Boolean(deleteTarget)}
+        itemTitle={deleteTarget?.title ?? ''}
+        entityLabel="project"
+        busy={Boolean(deleteTarget && busyId === deleteTarget.id)}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
     </div>
   );
 }
