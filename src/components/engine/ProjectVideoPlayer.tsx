@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Film, Play } from 'lucide-react';
 import { Card } from '../ui';
+import { trackEvent } from '../../lib/analytics';
 import { parseVideoEmbedUrl, sanitizeExternalUrl } from '../../lib/security';
 
 interface ProjectVideoPlayerProps {
@@ -49,7 +50,10 @@ export function ProjectVideoPlayer({
         !playingEmbed ? (
           <button
             type="button"
-            onClick={() => setPlayingEmbed(true)}
+            onClick={() => {
+              setPlayingEmbed(true);
+              trackEvent('project_action', 'video_demo_play');
+            }}
             aria-label={`Play ${title}`}
             className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-zinc-950 text-white"
           >
@@ -88,6 +92,7 @@ export function ProjectVideoPlayer({
           controls
           preload="metadata"
           playsInline
+          onPlay={() => trackEvent('project_action', 'video_demo_play')}
           className="aspect-video w-full rounded-xl border border-border bg-black"
         />
       )}

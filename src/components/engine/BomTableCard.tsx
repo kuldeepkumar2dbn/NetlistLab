@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { Badge, Card } from '../ui';
 import type { BomItem } from '../../lib/types';
+import { trackEvent } from '../../lib/analytics';
 import { isValidHttpUrl } from '../../lib/validation';
 
 interface BomTableCardProps {
@@ -35,6 +36,7 @@ export function BomTableCard({ items, title = 'Bill of Materials (BOM)' }: BomTa
   function copyRow(key: string, text: string) {
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopiedKey(key);
+    trackEvent('project_action', 'bom_inspect');
     window.setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1500);
   }
 

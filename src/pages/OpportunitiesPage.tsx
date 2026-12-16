@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Briefcase, Calendar, ExternalLink, MapPin, Search } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import { trackEvent } from '../lib/analytics';
 import { fetchActiveOpportunities, type OpportunityItem } from '../lib/community-admin-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isValidHttpUrl } from '../lib/validation';
@@ -179,13 +180,25 @@ export function OpportunitiesPage() {
                     )}
 
                     {safeApplyUrl ? (
-                      <a href={safeApplyUrl} target="_blank" rel="noopener noreferrer">
+                      <a
+                        href={safeApplyUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackEvent('project_action', 'opportunity_click')}
+                      >
                         <Button variant="danger" size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
                           Apply Now
                         </Button>
                       </a>
                     ) : (
-                      <Button variant="danger" size="sm" onClick={() => setApplyTarget(op)}>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => {
+                          trackEvent('project_action', 'opportunity_click');
+                          setApplyTarget(op);
+                        }}
+                      >
                         Apply with Portfolio
                       </Button>
                     )}

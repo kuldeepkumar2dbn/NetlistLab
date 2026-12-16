@@ -38,6 +38,7 @@ import {
 } from '../features/engine/schemaBuilder';
 import { getCategories } from '../features/projects/projectService';
 import { parseEmbedUrl } from '../lib/embed-parser';
+import { trackEvent } from '../lib/analytics';
 import { isValidImageSrc } from '../lib/image-upload';
 import {
   extractUrlsFromText,
@@ -123,6 +124,11 @@ export function SubmitProjectPage() {
   const [embedPreviewOpen, setEmbedPreviewOpen] = useState(false);
 
   const detectedEmbed = useMemo(() => parseEmbedUrl(liveUrl), [liveUrl]);
+
+  // Track submit funnel start once on mount
+  useEffect(() => {
+    trackEvent('funnel_step', 'submit_started', '/submit');
+  }, []);
 
   // Initialize default block values whenever selected engine category changes
   useEffect(() => {
@@ -377,9 +383,11 @@ export function SubmitProjectPage() {
       setSubmitSuccess('Draft saved! Redirecting to your dashboard...');
       setTimeout(() => navigate('/dashboard'), 1200);
     } else if (isAutoApproved && data.project.slug) {
+      trackEvent('funnel_step', 'submit_completed', '/submit');
       setSubmitSuccess('Security scan passed! Your project is live — redirecting...');
       setTimeout(() => navigate(`/projects/${data.project.slug}`), 1000);
     } else {
+      trackEvent('funnel_step', 'submit_completed', '/submit');
       setSubmitSuccess('Project submitted for manual security review! Redirecting to your dashboard...');
       setTimeout(() => navigate('/dashboard'), 1200);
     }

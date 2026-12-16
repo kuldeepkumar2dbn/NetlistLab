@@ -36,6 +36,11 @@ export const ADMIN_PERMISSION_OPTIONS: Array<{
     label: 'Approve / Reject Mentors',
     description: 'Review mentor applications and approve or reject applicants.',
   },
+  {
+    key: 'can_view_analytics',
+    label: 'View Data Matrix Analytics',
+    description: 'Inspect aggregated page dwell times, traffic trends, and student search insights.',
+  },
 ];
 
 export interface AdminAccessGrantItem {

@@ -6,6 +6,7 @@ export interface AdminPermissions {
   can_manage_news?: boolean;
   can_manage_opportunities?: boolean;
   can_approve_mentors?: boolean;
+  can_view_analytics?: boolean;
 }
 
 export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';

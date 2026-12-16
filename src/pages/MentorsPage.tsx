@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, GraduationCap, ImagePlus, MessageCircle, Plus, X } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
+import { trackEvent } from '../lib/analytics';
 import {
   fetchApprovedMentors,
   submitMentorApplication,
@@ -177,6 +178,7 @@ export function MentorsPage() {
             setApplyError(null);
             setApplySuccess(null);
             setApplyOpen(true);
+            trackEvent('project_action', 'mentor_modal_open');
           }}
         >
           Apply to Become a Mentor
@@ -258,7 +260,10 @@ export function MentorsPage() {
                   size="sm"
                   variant="outline"
                   leftIcon={<MessageCircle className="h-3.5 w-3.5" />}
-                  onClick={() => setRequestTarget(m)}
+                  onClick={() => {
+                    setRequestTarget(m);
+                    trackEvent('project_action', 'mentor_modal_open');
+                  }}
                 >
                   Request Mentorship
                 </Button>

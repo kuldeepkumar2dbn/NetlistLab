@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Cpu, FolderKanban, Search, User, X } from 'lucide-react';
 import { SAMPLE_PROJECTS } from '../../data/sampleCatalog';
+import { trackEvent } from '../../lib/analytics';
 
 interface CommandPaletteSearchProps {
   open: boolean;
@@ -93,6 +94,15 @@ export function CommandPaletteSearch({ open, onClose }: CommandPaletteSearchProp
       .filter((c) => `${c.display_name} ${c.username}`.toLowerCase().includes(q))
       .slice(0, 4);
   }, [uniqueCreators, q]);
+
+  useEffect(() => {
+    if (!open || q.length < 2) return;
+    const totalMatches = matchedProjects.length + matchedStacks.length + matchedCreators.length;
+    const timer = window.setTimeout(() => {
+      trackEvent('search_query', q, undefined, totalMatches === 0 ? 1 : 0);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [open, q, matchedProjects.length, matchedStacks.length, matchedCreators.length]);
 
   if (!open) return null;
 

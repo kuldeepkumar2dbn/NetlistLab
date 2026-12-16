@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  BarChart3,
   Briefcase,
   Flag,
   FolderKanban,
@@ -30,6 +31,7 @@ interface AdminNavItem {
 
 const adminNav: AdminNavItem[] = [
   { to: '/admin', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, end: true, fullAdminOnly: true },
+  { to: '/admin/data-matrix', label: 'Data Matrix', icon: <BarChart3 className="h-4 w-4" />, end: false, permissionKey: 'can_view_analytics' },
   { to: '/admin/moderation', label: 'Moderation', icon: <ShieldCheck className="h-4 w-4" />, end: false, permissionKey: 'can_moderate_projects' },
   { to: '/admin/banners', label: 'Banners', icon: <Megaphone className="h-4 w-4" />, end: false, permissionKey: 'can_manage_banners' },
   { to: '/admin/news', label: 'News Manager', icon: <Newspaper className="h-4 w-4" />, end: false, permissionKey: 'can_manage_news' },

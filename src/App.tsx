@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AnalyticsTracker } from './components/AnalyticsTracker';
 import { AppLayout } from './components/layout/AppLayout';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { Skeleton } from './components/ui';
@@ -108,6 +109,9 @@ const AdminMentorsPage = lazy(() =>
 const AdminAccessPage = lazy(() =>
   import('./pages/admin/AdminAccessPage').then((m) => ({ default: m.AdminAccessPage })),
 );
+const AdminDataMatrixPage = lazy(() =>
+  import('./pages/admin/AdminDataMatrixPage').then((m) => ({ default: m.AdminDataMatrixPage })),
+);
 
 function RouteFallback() {
   return (
@@ -139,6 +143,7 @@ export function App() {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
+        <AnalyticsTracker />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route element={<AppLayout />}>
@@ -218,6 +223,7 @@ export function App() {
                 }
               >
                 <Route index element={<AdminOverviewPage />} />
+                <Route path="data-matrix" element={<AdminDataMatrixPage />} />
                 <Route path="moderation" element={<AdminModerationPage />} />
                 <Route path="banners" element={<AdminBannersPage />} />
                 <Route path="news" element={<AdminNewsPage />} />

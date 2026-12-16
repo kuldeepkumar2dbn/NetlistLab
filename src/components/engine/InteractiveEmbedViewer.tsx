@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card } from '../ui';
 import { SafeThumbnail } from '../ui/SafeThumbnail';
+import { trackEvent } from '../../lib/analytics';
 import { parseEmbedUrl, type ParsedEmbedInfo } from '../../lib/embed-parser';
 
 interface InteractiveEmbedViewerProps {
@@ -160,7 +161,10 @@ export function InteractiveEmbedViewer({
             <Button
               type="button"
               size="md"
-              onClick={() => setIsRunning(true)}
+              onClick={() => {
+                setIsRunning(true);
+                trackEvent('project_action', 'wokwi_sim_view');
+              }}
               leftIcon={<Play className="h-4 w-4" />}
             >
               {isHardwareSim ? 'Run Interactive Simulation' : 'Launch Live Preview'}
