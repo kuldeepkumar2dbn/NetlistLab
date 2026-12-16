@@ -147,7 +147,7 @@ export function ExploreBannerCarousel() {
               slides.length > 1 ? 'w-[88vw] shrink-0 pr-4 md:w-[620px] lg:w-[680px]' : 'w-full'
             }`}
           >
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[172px] lg:flex-row lg:items-stretch">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-[#0069FD]/35 bg-card shadow-sm transition-colors hover:border-[#0069FD]/65 lg:h-[172px] lg:flex-row lg:items-stretch">
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-zinc-950 lg:aspect-auto lg:h-full lg:w-[36%]">
                 <SafeThumbnail
                   src={slide.imageUrl}
@@ -200,7 +200,7 @@ export function ExploreBannerCarousel() {
                     </a>
                   ) : (
                     <Link to={slide.linkUrl} tabIndex={isDuplicate ? -1 : undefined}>
-                      <Button size="sm" variant="primary">
+                      <Button size="sm" variant="danger">
                         {slide.ctaLabel}
                       </Button>
                     </Link>

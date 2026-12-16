@@ -14,11 +14,11 @@ import {
 function renderTypeIcon(type: NotificationType) {
   switch (type) {
     case 'star':
-      return <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />;
+      return <Star className="h-4 w-4 text-[#DC2626] dark:text-[#F43F5E]" aria-hidden="true" />;
     case 'comment':
-      return <MessageSquare className="h-4 w-4 text-blue-500" aria-hidden="true" />;
+      return <MessageSquare className="h-4 w-4 text-[#0069FD] dark:text-[#60A5FA]" aria-hidden="true" />;
     case 'replication':
-      return <GitFork className="h-4 w-4 text-emerald-500" aria-hidden="true" />;
+      return <GitFork className="h-4 w-4 text-[#0069FD] dark:text-[#60A5FA]" aria-hidden="true" />;
     default:
       return <BellRing className="h-4 w-4 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />;
   }
@@ -110,7 +110,7 @@ export function NotificationBell() {
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-btn-primary px-1 font-mono text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#DC2626] px-1 font-mono text-[10px] font-bold leading-none text-white dark:bg-[#E11D48]">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -134,7 +134,7 @@ export function NotificationBell() {
                   onClick={() => setFilter('all')}
                   className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                     filter === 'all'
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-[#0069FD] text-white shadow-sm'
                       : 'text-muted hover:text-foreground'
                   }`}
                 >
@@ -145,7 +145,7 @@ export function NotificationBell() {
                   onClick={() => setFilter('unread')}
                   className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
                     filter === 'unread'
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-[#0069FD] text-white shadow-sm'
                       : 'text-muted hover:text-foreground'
                   }`}
                 >
@@ -207,7 +207,7 @@ export function NotificationBell() {
                   {!item.isRead && (
                     <span
                       aria-label="Unread"
-                      className="mt-2 h-2 w-2 shrink-0 rounded-full bg-btn-primary"
+                      className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0069FD]"
                     />
                   )}
                 </button>

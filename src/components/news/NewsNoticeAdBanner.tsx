@@ -24,9 +24,9 @@ interface ResolvedNewsBannerSlide {
 
 function getPillClass(type: NewsBannerType): string {
   if (type === 'notice' || type === 'event') {
-    return 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400';
+    return 'border-[#0069FD]/30 bg-[#0069FD]/10 text-[#0069FD] dark:text-[#60A5FA]';
   }
-  return 'border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400';
+  return 'border-[#DC2626]/30 bg-[#DC2626]/10 text-[#DC2626] dark:border-[#F43F5E]/35 dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]';
 }
 
 export function NewsNoticeAdBanner() {
@@ -181,7 +181,7 @@ export function NewsNoticeAdBanner() {
               slides.length > 1 ? 'w-[88vw] shrink-0 pr-4 md:w-[640px] lg:w-[700px]' : 'w-full'
             }`}
           >
-            <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-colors hover:border-primary/40 lg:h-[160px] lg:flex-row lg:items-stretch">
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-[#0069FD]/30 bg-card shadow-sm transition-colors hover:border-[#0069FD]/60 lg:h-[160px] lg:flex-row lg:items-stretch">
               {/* Left Visual (32% desktop) */}
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-zinc-950 lg:aspect-auto lg:h-full lg:w-[32%]">
                 <SafeThumbnail

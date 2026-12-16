@@ -99,7 +99,7 @@ export function ProjectSectionNav() {
     <div className="sticky top-16 z-30 py-2">
       <nav
         aria-label="Project sections"
-        className="rounded-full border border-border bg-white/90 p-1.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-[#09090b]/85 dark:shadow-lg dark:shadow-black/30"
+        className="rounded-full border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur-md dark:shadow-lg dark:shadow-black/30"
       >
         <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
           {PROJECT_SECTIONS.map((section) => {
@@ -117,8 +117,8 @@ export function ProjectSectionNav() {
                 aria-current={isActive ? 'true' : undefined}
                 className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition-all ${
                   isActive
-                    ? 'bg-[#09090b] text-white shadow-sm dark:bg-[#f3f1ec] dark:text-[#09090b]'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-[#09090b] dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-zinc-100'
+                    ? 'bg-[#0069FD] text-white shadow-sm'
+                    : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

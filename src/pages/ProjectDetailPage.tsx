@@ -297,7 +297,7 @@ export function ProjectDetailPage() {
                   {new Date(project.published_at).toLocaleDateString()}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <Star className="h-4 w-4 text-[#DC2626] dark:text-[#F43F5E]" aria-hidden="true" />
                   {project.rating_avg.toFixed(1)} ({project.rating_count})
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -356,7 +356,10 @@ export function ProjectDetailPage() {
             )}
 
             <Card padding="lg">
-              <h2 className="text-xl font-semibold text-foreground">Overview</h2>
+              <div className="flex items-center gap-2.5">
+                <span className="h-5 w-1 rounded-full bg-[#0069FD]" aria-hidden="true" />
+                <h2 className="text-xl font-semibold text-foreground">Overview</h2>
+              </div>
               <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground-secondary">
                 {project.description}
               </p>
@@ -445,11 +448,14 @@ export function ProjectDetailPage() {
               <>
                 {project.steps.length > 0 && (
                   <Card padding="lg">
-                    <h2 className="text-xl font-semibold text-foreground">Implementation Steps</h2>
+                    <div className="flex items-center gap-2.5">
+                      <span className="h-5 w-1 rounded-full bg-[#DC2626] dark:bg-[#F43F5E]" aria-hidden="true" />
+                      <h2 className="text-xl font-semibold text-foreground">Implementation Steps</h2>
+                    </div>
                     <ol className="mt-4 space-y-4">
                       {project.steps.map((step) => (
                         <li key={step.step_number} className="flex gap-4">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0069FD]/10 text-xs font-bold text-[#0069FD] dark:bg-[#0069FD]/15 dark:text-[#60A5FA]">
                             {step.step_number}
                           </span>
                           <div>
@@ -708,9 +714,12 @@ export function ProjectDetailPage() {
       {/* Related Projects */}
       {related.length > 0 && (
         <section className="mt-14 border-t border-border pt-10">
-          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Related Projects
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <span className="h-6 w-1 rounded-full bg-[#0069FD]" aria-hidden="true" />
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              Related <span className="text-[#DC2626] dark:text-[#F43F5E]">Projects</span>
+            </h2>
+          </div>
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (
               <ProjectCard key={item.id} project={item} />

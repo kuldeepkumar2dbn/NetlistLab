@@ -63,7 +63,7 @@ export function RegisterPage() {
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
       <Card padding="lg">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#DC2626]/10 text-[#DC2626] dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
@@ -136,7 +136,7 @@ export function RegisterPage() {
             helperText="At least 10 chars with uppercase, lowercase, and a number."
           />
 
-          <Button type="submit" className="w-full" isLoading={isSubmitting}>
+          <Button type="submit" variant="danger" className="w-full" isLoading={isSubmitting}>
             Create Account
           </Button>
         </form>

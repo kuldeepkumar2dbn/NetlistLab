@@ -180,11 +180,11 @@ export function ProjectCommunitySection({
               type="button"
               onClick={() => handleRate(star)}
               aria-label={`Rate ${star} out of 5 stars`}
-              className="rounded-md p-1 text-muted hover:text-amber-500 focus-visible:ring-2 focus-visible:ring-primary"
+              className="rounded-md p-1 text-muted hover:text-[#DC2626] dark:hover:text-[#F43F5E] focus-visible:ring-2 focus-visible:ring-[#0069FD]"
             >
               <Star
                 className={`h-5 w-5 ${
-                  star <= userRating ? 'fill-amber-400 text-amber-500' : 'text-muted'
+                  star <= userRating ? 'fill-[#DC2626] text-[#DC2626] dark:fill-[#F43F5E] dark:text-[#F43F5E]' : 'text-muted'
                 }`}
               />
             </button>

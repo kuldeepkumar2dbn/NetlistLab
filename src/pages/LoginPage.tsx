@@ -85,7 +85,7 @@ export function LoginPage() {
     <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14 sm:px-6">
       <Card padding="lg">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0069FD]/10 text-[#0069FD] dark:bg-[#0069FD]/15 dark:text-[#60A5FA]">
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>

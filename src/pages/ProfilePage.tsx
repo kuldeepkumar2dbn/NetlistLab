@@ -624,13 +624,13 @@ export function ProfilePage() {
               </div>
               <div>
                 <p className="flex items-center gap-1 font-mono text-lg font-bold text-foreground">
-                  <Star className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <Star className="h-4 w-4 text-[#DC2626] dark:text-[#F43F5E]" aria-hidden="true" />
                   {totalStars}
                 </p>
                 <p className="text-[11px] text-muted">Stars</p>
               </div>
               <div>
-                <p className="font-mono text-lg font-bold text-emerald-500">
+                <p className="font-mono text-lg font-bold text-[#0069FD] dark:text-[#60A5FA]">
                   {getUserSolutionsCount(profile.username)}
                 </p>
                 <p className="text-[11px] text-muted">Solutions</p>

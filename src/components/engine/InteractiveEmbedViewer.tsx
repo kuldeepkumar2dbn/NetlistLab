@@ -139,7 +139,7 @@ export function InteractiveEmbedViewer({
           </a>
         </div>
       ) : !isRunning ? (
-        <div className="relative flex aspect-video min-h-[320px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-950 text-center dark:border-zinc-800">
+        <div className="relative flex aspect-video min-h-[320px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-[#0069FD]/35 bg-zinc-950 text-center">
           {parsed.thumbnailUrl && (
             <SafeThumbnail
               src={parsed.thumbnailUrl}
@@ -169,7 +169,7 @@ export function InteractiveEmbedViewer({
         </div>
       ) : (
         <div
-          className={`flex justify-center overflow-hidden rounded-xl border border-border bg-surface-subtle p-2 ${
+          className={`flex justify-center overflow-hidden rounded-xl border border-[#0069FD]/35 bg-surface-subtle p-2 ${
             isFullscreen ? 'flex-1' : ''
           }`}
         >

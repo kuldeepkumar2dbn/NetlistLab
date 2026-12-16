@@ -201,7 +201,7 @@ export function ProfileProjectCard({
 
             <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 font-mono text-[11px] text-muted">
               <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                <Star className="h-3.5 w-3.5 text-[#DC2626] dark:text-[#F43F5E]" aria-hidden="true" />
                 {project.rating_avg.toFixed(1)} ({project.rating_count})
               </span>
               <span>{formattedDate}</span>
@@ -233,10 +233,10 @@ export function ProfileProjectCard({
             </Button>
             <Button
               type="button"
+              variant="danger"
               size="sm"
               onClick={handleConfirmDelete}
               disabled={deleting}
-              className="bg-red-600 text-white hover:bg-red-700"
             >
               {deleting ? 'Deleting...' : 'Delete Permanently'}
             </Button>

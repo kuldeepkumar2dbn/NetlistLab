@@ -221,7 +221,7 @@ export function AdminModerationPage() {
                   variant="outline"
                   disabled={busyId === project.id}
                   onClick={() => handleToggleFeatured(project)}
-                  leftIcon={<Star className={`h-3.5 w-3.5 ${project.isFeatured ? 'fill-amber-500 text-amber-500' : ''}`} />}
+                  leftIcon={<Star className={`h-3.5 w-3.5 ${project.isFeatured ? 'fill-[#DC2626] text-[#DC2626] dark:fill-[#F43F5E] dark:text-[#F43F5E]' : ''}`} />}
                 >
                   {project.isFeatured ? 'Unfeature' : 'Feature'}
                 </Button>

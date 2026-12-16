@@ -95,7 +95,7 @@ export function AppLauncher() {
                   onClick={() => setOpen(false)}
                   className={`group relative flex flex-col items-center justify-center gap-1.5 rounded-xl p-2.5 text-center transition-colors ${
                     isActive
-                      ? 'bg-surface-subtle text-foreground ring-1 ring-primary/40'
+                      ? 'bg-[#0069FD]/10 text-[#0069FD] ring-1 ring-[#0069FD]/40 dark:bg-[#0069FD]/15 dark:text-[#60A5FA]'
                       : 'text-foreground-secondary hover:bg-surface-subtle/70 hover:text-foreground'
                   }`}
                 >
@@ -104,7 +104,7 @@ export function AppLauncher() {
                       {item.badge}
                     </span>
                   )}
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-subtle text-foreground-secondary transition-colors group-hover:text-foreground">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-subtle text-foreground-secondary transition-colors group-hover:bg-[#0069FD]/10 group-hover:text-[#0069FD] dark:group-hover:text-[#60A5FA]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </div>
                   <span className="line-clamp-1 text-xs font-medium">{item.title}</span>

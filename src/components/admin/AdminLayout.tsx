@@ -63,7 +63,7 @@ export function AdminLayout() {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
         <Card padding="lg" className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#DC2626]/10 text-[#DC2626] dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]">
             <ShieldAlert className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="mt-4 text-xl font-bold text-foreground">Administrator Access Required</h1>
@@ -120,7 +120,7 @@ export function AdminLayout() {
                   className={({ isActive }) =>
                     `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                        ? 'bg-[#0069FD] text-white shadow-sm'
                         : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
                     }`
                   }
@@ -136,7 +136,7 @@ export function AdminLayout() {
         <div className="min-w-0 flex-1">
           {subadminBlocked ? (
             <Card padding="lg" className="text-center">
-              <ShieldAlert className="mx-auto h-8 w-8 text-amber-500" />
+              <ShieldAlert className="mx-auto h-8 w-8 text-[#DC2626] dark:text-[#F43F5E]" />
               <h2 className="mt-3 text-lg font-bold text-foreground">Sub-Admin Access Scope</h2>
               <p className="mt-1 text-xs text-muted">
                 You only have access to the admin sections granted to your account.

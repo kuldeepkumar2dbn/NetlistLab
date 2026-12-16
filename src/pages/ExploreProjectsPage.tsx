@@ -114,9 +114,12 @@ export function ExploreProjectsPage() {
     <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
       <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
-            Explore NetlistLab
-          </h1>
+          <div className="flex items-center gap-2">
+            <span className="h-5 w-1 rounded-full bg-[#0069FD]" aria-hidden="true" />
+            <h1 className="text-xl font-bold leading-tight tracking-tight text-foreground md:text-2xl">
+              Explore <span className="text-[#DC2626] dark:text-[#F43F5E]">NetlistLab</span>
+            </h1>
+          </div>
           <p className="mt-0.5 text-xs text-muted">
             Search and filter published builds across hardware, software, web apps, robotics, and AI.
           </p>
@@ -257,7 +260,7 @@ export function ExploreProjectsPage() {
                   aria-pressed={hasLiveDemo}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     hasLiveDemo
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-[#0069FD] bg-[#0069FD]/10 text-[#0069FD] dark:text-[#60A5FA]'
                       : 'border-border bg-surface-subtle text-foreground-secondary hover:text-foreground'
                   }`}
                 >
@@ -272,7 +275,7 @@ export function ExploreProjectsPage() {
                   aria-pressed={isOpenSource}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     isOpenSource
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-[#0069FD] bg-[#0069FD]/10 text-[#0069FD] dark:text-[#60A5FA]'
                       : 'border-border bg-surface-subtle text-foreground-secondary hover:text-foreground'
                   }`}
                 >
@@ -287,7 +290,7 @@ export function ExploreProjectsPage() {
                   aria-pressed={lookingForCollaborators}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     lookingForCollaborators
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      ? 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[#DC2626] dark:border-[#F43F5E]/40 dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]'
                       : 'border-border bg-surface-subtle text-foreground-secondary hover:text-foreground'
                   }`}
                 >

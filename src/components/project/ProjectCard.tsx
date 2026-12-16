@@ -19,7 +19,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const extraTechCount = Math.max(0, project.technologies.length - 3);
 
   return (
-    <Card hoverable padding="none" className="flex flex-col overflow-hidden">
+    <Card hoverable padding="none" className="flex flex-col overflow-hidden transition-colors hover:border-[#0069FD]/45">
       <Link
         to={`/projects/${project.slug}`}
         className="group block aspect-video w-full overflow-hidden border-b border-border bg-surface-subtle"
@@ -56,7 +56,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
 
         {project.universal_metadata?.lookingForCollaborators && (
-          <div className="mt-2.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <div className="mt-2.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#0069FD]/30 bg-[#0069FD]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#0069FD] dark:text-[#60A5FA]">
             <Users className="h-3 w-3" aria-hidden="true" />
             <span>Looking for Collaborators</span>
           </div>
@@ -99,7 +99,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1" title="Average rating">
-              <Star className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+              <Star className="h-3.5 w-3.5 text-[#DC2626] dark:text-[#F43F5E]" aria-hidden="true" />
               {project.rating_avg.toFixed(1)}
             </span>
             <span className="inline-flex items-center gap-1" title="Views">

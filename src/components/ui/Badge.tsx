@@ -8,10 +8,10 @@ interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const variantClasses: Record<BadgeVariant, string> = {
   neutral: 'bg-surface-subtle text-foreground-secondary border-border',
-  primary: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+  primary: 'bg-[#0069FD]/10 text-[#0069FD] border-[#0069FD]/30 dark:bg-[#0069FD]/15 dark:text-[#60A5FA] dark:border-[#0069FD]/35',
   success: 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950/60 dark:text-green-300 dark:border-green-800',
   warning: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-  danger: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800',
+  danger: 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30 dark:bg-[#F43F5E]/15 dark:text-[#F43F5E] dark:border-[#F43F5E]/35',
 };
 
 export function Badge({

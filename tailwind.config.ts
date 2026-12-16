@@ -18,6 +18,13 @@ const config: Config = {
         'primary-hover': 'var(--primary-hover)',
         'btn-primary': 'var(--btn-primary)',
         'btn-primary-hover': 'var(--btn-primary-hover)',
+        'brand-blue': 'var(--brand-blue)',
+        'brand-blue-hover': 'var(--brand-blue-hover)',
+        'brand-red': 'var(--brand-red)',
+        'brand-red-cta': 'var(--brand-red-cta)',
+        'brand-red-hover': 'var(--brand-red-hover)',
+        crimson: 'var(--crimson)',
+        'crimson-hover': 'var(--crimson-hover)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],

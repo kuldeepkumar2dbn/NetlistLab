@@ -104,7 +104,7 @@ export function TermsPage() {
           </ul>
         </Card>
 
-        <Card padding="lg" id="hardware-disclaimer" className="scroll-mt-24 space-y-3 border-amber-500/30">
+        <Card padding="lg" id="hardware-disclaimer" className="scroll-mt-24 space-y-3 border-[#DC2626]/30 dark:border-[#F43F5E]/35">
           <h2 className="text-lg font-bold text-foreground">
             4. Hardware & Electrical Prototyping Disclaimer
           </h2>

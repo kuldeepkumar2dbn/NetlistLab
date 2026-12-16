@@ -171,7 +171,7 @@ export function MentorsPage() {
           </p>
         </div>
         <Button
-          variant="primary"
+          variant="danger"
           leftIcon={<Plus className="h-4 w-4" />}
           onClick={() => {
             setApplyError(null);
@@ -305,7 +305,7 @@ export function MentorsPage() {
               <Button type="button" variant="outline" onClick={() => setApplyOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" form="mentor-apply-form" isLoading={submittingApp}>
+              <Button type="submit" variant="danger" form="mentor-apply-form" isLoading={submittingApp}>
                 Submit Application
               </Button>
             </>

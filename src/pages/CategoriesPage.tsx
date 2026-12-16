@@ -33,21 +33,42 @@ export function CategoriesPage() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {categories.map((cat) => {
+        {categories.map((cat, idx) => {
           const { total } = getPublishedProjects({ categorySlug: cat.slug });
+          const isCrimson = idx % 2 === 1;
           return (
             <Link key={cat.id} to={`/categories/${cat.slug}`} className="group block">
-              <Card hoverable padding="md" className="flex h-full flex-col justify-between">
+              <Card
+                hoverable
+                padding="md"
+                className={`flex h-full flex-col justify-between transition-all ${
+                  isCrimson
+                    ? 'hover:border-[#DC2626]/40 dark:hover:border-[#F43F5E]/40'
+                    : 'hover:border-[#0069FD]/40'
+                }`}
+              >
                 <div>
                   <div className="flex items-center justify-between">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50 text-blue-600 transition-colors group-hover:bg-btn-primary group-hover:text-white dark:bg-blue-950/60 dark:text-blue-300">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-lg transition-colors ${
+                        isCrimson
+                          ? 'bg-[#DC2626]/10 text-[#DC2626] group-hover:bg-[#DC2626] group-hover:text-white dark:bg-[#F43F5E]/15 dark:text-[#F43F5E] dark:group-hover:bg-[#E11D48] dark:group-hover:text-white'
+                          : 'bg-[#0069FD]/10 text-[#0069FD] group-hover:bg-[#0069FD] group-hover:text-white'
+                      }`}
+                    >
                       <CategoryIcon iconName={cat.icon_name} className="h-6 w-6" />
                     </div>
                     <Badge variant="neutral">
                       {total} {total === 1 ? 'project' : 'projects'}
                     </Badge>
                   </div>
-                  <h2 className="mt-4 text-lg font-semibold text-foreground group-hover:text-primary">
+                  <h2
+                    className={`mt-4 text-lg font-semibold text-foreground transition-colors ${
+                      isCrimson
+                        ? 'group-hover:text-[#DC2626] dark:group-hover:text-[#F43F5E]'
+                        : 'group-hover:text-[#0069FD]'
+                    }`}
+                  >
                     {cat.name}
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-foreground-secondary">
@@ -55,7 +76,11 @@ export function CategoriesPage() {
                   </p>
                 </div>
 
-                <div className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                <div
+                  className={`mt-5 inline-flex items-center gap-1 text-sm font-medium ${
+                    isCrimson ? 'text-[#DC2626] dark:text-[#F43F5E]' : 'text-[#0069FD] dark:text-[#60A5FA]'
+                  }`}
+                >
                   Browse {cat.name} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </div>
               </Card>

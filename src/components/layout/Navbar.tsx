@@ -110,7 +110,7 @@ export function Navbar() {
                     className={({ isActive }) =>
                       `block rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-blue-50 text-blue-700 dark:bg-zinc-800 dark:text-blue-400'
+                          ? 'bg-[#0069FD]/10 text-[#0069FD] dark:bg-[#0069FD]/15 dark:text-[#60A5FA]'
                           : 'text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
                       }`
                     }
@@ -136,7 +136,7 @@ export function Navbar() {
           >
             <Search className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
             <span className="hidden xl:inline">Search</span>
-            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted">
+            <kbd className="rounded border border-[#0069FD]/30 bg-[#0069FD]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0069FD] dark:border-[#0069FD]/35 dark:bg-[#0069FD]/15 dark:text-[#60A5FA]">
               Ctrl K
             </kbd>
           </button>
@@ -296,7 +296,7 @@ export function Navbar() {
                   </Button>
                 </Link>
                 <Link to="/register" onClick={() => setMobileOpen(false)}>
-                  <Button variant="primary" className="w-full">
+                  <Button variant="danger" className="w-full">
                     Sign up
                   </Button>
                 </Link>

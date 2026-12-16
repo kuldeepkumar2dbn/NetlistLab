@@ -12,11 +12,11 @@ import {
 } from '../config/news-data';
 import { fetchPublishedNews } from '../lib/community-admin-service';
 
-const CATEGORY_BADGE_VARIANT: Record<NewsCategory, 'primary' | 'success' | 'warning' | 'neutral'> = {
-  'Hardware & Chips': 'warning',
+const CATEGORY_BADGE_VARIANT: Record<NewsCategory, 'primary' | 'danger' | 'neutral'> = {
+  'Hardware & Chips': 'danger',
   'AI & Models': 'primary',
-  'Robotics & IoT': 'success',
-  'Web & DevTools': 'neutral',
+  'Robotics & IoT': 'danger',
+  'Web & DevTools': 'primary',
 };
 
 export function NewsPage() {
@@ -145,7 +145,7 @@ export function NewsPage() {
             onClick={() => setCategory(cat)}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
               category === cat
-                ? 'border-primary bg-primary/10 text-primary'
+                ? 'border-[#0069FD] bg-[#0069FD] text-white shadow-sm'
                 : 'border-border bg-card text-foreground-secondary hover:bg-surface-subtle hover:text-foreground'
             }`}
           >

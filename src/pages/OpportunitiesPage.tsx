@@ -13,6 +13,16 @@ const FILTER_TABS = [
   { id: 'freelancing', label: 'Freelancing' },
 ] as const;
 
+function getOpportunityTypeBadgeClass(type: string): string {
+  if (type === 'job') {
+    return 'border-[#0069FD]/30 bg-[#0069FD]/10 text-[#0069FD] dark:border-[#0069FD]/35 dark:bg-[#0069FD]/15 dark:text-[#60A5FA]';
+  }
+  if (type === 'internship') {
+    return 'border-[#DC2626]/30 bg-[#DC2626]/10 text-[#DC2626] dark:border-[#F43F5E]/35 dark:bg-[#F43F5E]/15 dark:text-[#F43F5E]';
+  }
+  return 'border-[#0069FD]/40 bg-gradient-to-r from-[#0069FD]/10 to-[#DC2626]/10 text-foreground dark:from-[#0069FD]/15 dark:to-[#F43F5E]/15';
+}
+
 export function OpportunitiesPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<OpportunityItem[]>([]);
@@ -124,9 +134,13 @@ export function OpportunitiesPage() {
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Badge variant="primary" className="capitalize">
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${getOpportunityTypeBadgeClass(
+                            op.opportunityType,
+                          )}`}
+                        >
                           {op.opportunityType.replace('_', ' ')}
-                        </Badge>
+                        </span>
                         <Badge variant="neutral" className="capitalize">
                           {op.locationMode}
                         </Badge>
@@ -166,12 +180,12 @@ export function OpportunitiesPage() {
 
                     {safeApplyUrl ? (
                       <a href={safeApplyUrl} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
+                        <Button variant="danger" size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
                           Apply Now
                         </Button>
                       </a>
                     ) : (
-                      <Button size="sm" onClick={() => setApplyTarget(op)}>
+                      <Button variant="danger" size="sm" onClick={() => setApplyTarget(op)}>
                         Apply with Portfolio
                       </Button>
                     )}
@@ -191,7 +205,7 @@ export function OpportunitiesPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setApplyTarget(null)}>Cancel</Button>
-            <Button onClick={handleApply}>Submit Application</Button>
+            <Button variant="danger" onClick={handleApply}>Submit Application</Button>
           </>
         }
       >

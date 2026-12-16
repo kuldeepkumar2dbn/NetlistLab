@@ -17,7 +17,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: 'bg-surface-subtle text-foreground hover:bg-border/60 border-transparent',
   outline: 'bg-card text-foreground-secondary hover:bg-surface-subtle border-border shadow-sm',
   ghost: 'bg-transparent text-foreground-secondary hover:bg-surface-subtle border-transparent',
-  danger: 'bg-red-600 text-white hover:bg-red-700 border-transparent shadow-sm',
+  danger: 'bg-[#DC2626] text-white hover:bg-[#BE123C] dark:bg-[#E11D48] dark:hover:bg-[#BE123C] border-transparent shadow-sm',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -42,7 +42,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center rounded-lg border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-lg border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0069FD] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : leftIcon}

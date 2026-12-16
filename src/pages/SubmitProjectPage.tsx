@@ -471,7 +471,10 @@ export function SubmitProjectPage() {
             >
               {/* Category Schema & Core Info */}
               <Card padding="lg" className="space-y-5">
-                <h2 className="text-lg font-semibold text-foreground">Core Information</h2>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-5 w-1 rounded-full bg-[#0069FD]" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold text-foreground">Core Information</h2>
+                </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Select
@@ -593,7 +596,10 @@ export function SubmitProjectPage() {
 
               {/* Universal Metadata */}
               <Card padding="lg" className="space-y-5">
-                <h2 className="text-lg font-semibold text-foreground">Universal Metadata & Collaboration</h2>
+                <div className="flex items-center gap-2.5">
+                  <span className="h-5 w-1 rounded-full bg-[#DC2626] dark:bg-[#F43F5E]" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold text-foreground">Universal Metadata &amp; Collaboration</h2>
+                </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <Select
@@ -903,6 +909,7 @@ export function SubmitProjectPage() {
                   </Button>
                   <Button
                     type="submit"
+                    variant="danger"
                     isLoading={isSubmitting}
                     leftIcon={<Send className="h-4 w-4" />}
                   >
@@ -925,7 +932,7 @@ export function SubmitProjectPage() {
 
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
                 <div
-                  className="h-full rounded-full bg-btn-primary transition-all duration-300"
+                  className="h-full rounded-full bg-[#0069FD] transition-all duration-300"
                   style={{ width: `${qualityScore.total}%` }}
                 />
               </div>

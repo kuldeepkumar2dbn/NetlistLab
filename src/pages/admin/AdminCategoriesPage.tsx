@@ -62,7 +62,7 @@ export function AdminCategoriesPage() {
               onClick={() => setSelectedType(pt)}
               className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
                 selectedType?.id === pt.id
-                  ? 'border-primary bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                  ? 'border-[#0069FD] bg-[#0069FD] text-white shadow-sm'
                   : 'border-border bg-card text-foreground-secondary hover:bg-surface-subtle'
               }`}
             >
