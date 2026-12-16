@@ -8,9 +8,17 @@ export function Footer() {
         <div className="flex items-center gap-2.5">
           <Link
             to="/"
-            className="font-bold tracking-tight text-foreground transition-colors hover:text-[#0069FD] dark:hover:text-[#60A5FA]"
+            className="inline-flex items-center gap-2 font-bold tracking-tight text-foreground transition-colors hover:text-[#0069FD] dark:hover:text-[#60A5FA]"
           >
-            Netlist<span className="text-[#DC2626] dark:text-[#F43F5E]">Lab</span>
+            <img
+              src="/netlistlab-logo.png"
+              alt=""
+              className="h-6 w-6 shrink-0 object-contain"
+              aria-hidden="true"
+            />
+            <span>
+              Netlist<span className="text-[#DC2626] dark:text-[#F43F5E]">Lab</span>
+            </span>
           </Link>
           <span aria-hidden="true">·</span>
           <span>&copy; {new Date().getFullYear()} {SITE_CONFIG.name}</span>
