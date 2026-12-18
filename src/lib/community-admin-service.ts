@@ -1,4 +1,10 @@
-import { NEWS_ARTICLES } from '../config/news-data';
+import { NEWS_ARTICLES, NEWS_UPDATED_EVENT } from '../config/news-data';
+
+function notifyNewsUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(NEWS_UPDATED_EVENT));
+  }
+}
 import { verifyAdminPermission } from './admin-access-service';
 import { getAuthenticatedUserId } from './auth-session';
 import { ALLOWED_IMAGE_MIME_TYPES, compressImageFile } from './image-upload';
@@ -54,14 +60,25 @@ function slugifyNews(title: string): string {
   return `${base || 'news'}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
-export async function fetchPublishedNews(): Promise<NewsItem[]> {
+export async function fetchPublishedNews(options?: {
+  category?: string;
+}): Promise<NewsItem[]> {
+  const categoryFilter = options?.category?.trim();
+  const useCategoryFilter = Boolean(categoryFilter && categoryFilter.toLowerCase() !== 'all');
+
   if (isSupabaseConfigured && supabase) {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('news')
         .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, is_demo, created_at')
         .eq('is_published', true)
         .order('created_at', { ascending: false });
+
+      if (useCategoryFilter && categoryFilter) {
+        query = query.ilike('category', categoryFilter);
+      }
+
+      const { data, error } = await query;
 
       if (!error && data && data.length > 0) {
         return data.map((row) => ({
@@ -70,7 +87,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
           slug: String(row.slug),
           summary: String(row.summary ?? ''),
           content: String(row.content ?? ''),
-          category: String(row.category ?? 'Engineering'),
+          category: String(row.category ?? 'Engineering').trim(),
           sourceName: String(row.source_name ?? 'NetlistLab'),
           sourceUrl: row.source_url ? String(row.source_url) : undefined,
           imageUrl: row.image_url ? String(row.image_url) : undefined,
@@ -79,15 +96,30 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
           createdAt: String(row.created_at),
         }));
       }
+      if (!error && data && useCategoryFilter) {
+        // Return empty when a specific category genuinely has no DB articles yet
+        return [];
+      }
     } catch {
       // Fallback
     }
   }
 
-  const local = readLocalNews().filter((n) => n.isPublished);
+  const local = readLocalNews()
+    .filter((n) => n.isPublished)
+    .filter(
+      (n) =>
+        !useCategoryFilter ||
+        n.category.trim().toLowerCase() === categoryFilter!.toLowerCase(),
+    )
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   if (local.length > 0) return local;
 
-  return NEWS_ARTICLES.map((a) => ({
+  return NEWS_ARTICLES.filter(
+    (a) =>
+      !useCategoryFilter ||
+      a.category.trim().toLowerCase() === categoryFilter!.toLowerCase(),
+  ).map((a) => ({
     id: a.id,
     title: a.title,
     slug: a.slug,
@@ -225,6 +257,7 @@ export async function createNewsAction(input: {
     ...readLocalNews(),
   ];
   writeLocalNews(next);
+  notifyNewsUpdated();
   return fetchAllNewsAdmin();
 }
 
@@ -244,6 +277,7 @@ export async function toggleNewsPublishedAction(id: string, isPublished: boolean
 
   const next = readLocalNews().map((n) => (n.id === id ? { ...n, isPublished } : n));
   writeLocalNews(next);
+  notifyNewsUpdated();
   return fetchAllNewsAdmin();
 }
 
@@ -263,6 +297,7 @@ export async function deleteNewsAction(id: string): Promise<NewsItem[]> {
 
   const next = readLocalNews().filter((n) => n.id !== id);
   writeLocalNews(next);
+  notifyNewsUpdated();
   return fetchAllNewsAdmin();
 }
 

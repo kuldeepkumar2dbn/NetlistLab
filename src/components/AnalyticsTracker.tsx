@@ -4,6 +4,8 @@ import { useAuth } from '../features/auth/useAuth';
 import { sendAnalyticsPayload, setAnalyticsAccessToken } from '../lib/analytics';
 import { supabase } from '../lib/supabase';
 
+const HEARTBEAT_INTERVAL_MS = 30_000;
+
 export function AnalyticsTracker() {
   const location = useLocation();
   const { user } = useAuth();
@@ -14,13 +16,23 @@ export function AnalyticsTracker() {
   const accumulatedMsRef = useRef<number>(0);
 
   useEffect(() => {
-    if (!supabase || !user) {
+    const sb = supabase;
+    if (!sb) {
       setAnalyticsAccessToken(null);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
+
+    sb.auth.getSession().then(({ data }) => {
       setAnalyticsAccessToken(data.session?.access_token ?? null);
     });
+
+    const { data: authListener } = sb.auth.onAuthStateChange((_event, session) => {
+      setAnalyticsAccessToken(session?.access_token ?? null);
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, [user]);
 
   useEffect(() => {
@@ -53,30 +65,11 @@ export function AnalyticsTracker() {
   }, [location.pathname]);
 
   useEffect(() => {
-    function handleVisibilityChange() {
-      if (document.visibilityState === 'hidden') {
-        if (visibleStartedAtRef.current !== null) {
-          accumulatedMsRef.current += Date.now() - visibleStartedAtRef.current;
-          visibleStartedAtRef.current = null;
-        }
-        const seconds = Math.round(accumulatedMsRef.current / 1000);
-        if (seconds >= 2) {
-          accumulatedMsRef.current = 0;
-          sendAnalyticsPayload({
-            event_type: 'page_dwell',
-            path: activePathRef.current,
-            duration_sec: Math.min(1800, seconds),
-          });
-        }
-      } else if (document.visibilityState === 'visible') {
-        visibleStartedAtRef.current = Date.now();
-      }
-    }
-
-    function handlePageHide() {
+    function flushElapsed(keepTimerRunning: boolean) {
       if (visibleStartedAtRef.current !== null) {
         accumulatedMsRef.current += Date.now() - visibleStartedAtRef.current;
-        visibleStartedAtRef.current = null;
+        visibleStartedAtRef.current =
+          keepTimerRunning && document.visibilityState === 'visible' ? Date.now() : null;
       }
       const seconds = Math.round(accumulatedMsRef.current / 1000);
       if (seconds >= 2) {
@@ -89,11 +82,33 @@ export function AnalyticsTracker() {
       }
     }
 
+    // Periodic ~30s heartbeat while the tab is actively visible
+    const heartbeatTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        flushElapsed(true);
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        flushElapsed(false);
+      } else if (document.visibilityState === 'visible') {
+        visibleStartedAtRef.current = Date.now();
+      }
+    }
+
+    function handlePageHide() {
+      flushElapsed(false);
+    }
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handlePageHide);
     return () => {
+      window.clearInterval(heartbeatTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handlePageHide);
     };
   }, []);
 

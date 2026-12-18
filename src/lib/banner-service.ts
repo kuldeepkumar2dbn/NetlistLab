@@ -39,6 +39,15 @@ export interface TrendingProject24hItem {
 
 export const BANNER_IMAGES_BUCKET = 'banner-images';
 const STORAGE_PLACEMENT_BANNERS_KEY = 'netlistlab_placement_banners_v1';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: string | undefined | null): value is string {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
+function isAutoFeedBannerType(bannerType: PlacementBannerType): boolean {
+  return bannerType === 'auto_trending' || bannerType === 'auto_latest_news';
+}
 
 const DEFAULT_PLACEMENT_BANNERS: PlacementBannerItem[] = [
   {
@@ -160,15 +169,35 @@ export async function savePlacementBannerAction(
       : undefined;
 
   const now = new Date().toISOString();
-  const id = input.id ?? crypto.randomUUID();
+  const isAuto = isAutoFeedBannerType(input.bannerType);
+  let id = isValidUuid(input.id) ? input.id : crypto.randomUUID();
+  let isUpdate = isValidUuid(input.id);
 
   if (isSupabaseConfigured && supabase) {
-    const payload = {
-      id,
+    // For auto-feed banners, always identify the DB row by (placement, banner_type)
+    // instead of ever passing a non-UUID string like "news-auto-latest" into `id`.
+    if (isAuto && !isValidUuid(input.id)) {
+      const { data: existingAuto } = await supabase
+        .from('site_banners')
+        .select('id')
+        .is('slot', null)
+        .eq('placement', input.placement)
+        .eq('banner_type', input.bannerType)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingAuto?.id && isValidUuid(String(existingAuto.id))) {
+        id = String(existingAuto.id);
+        isUpdate = true;
+      }
+    }
+
+    const basePayload = {
       slot: null,
       placement: input.placement,
       banner_type: input.bannerType,
-      project_id: input.projectId ?? null,
+      project_id: isValidUuid(input.projectId) ? input.projectId : null,
       title: cleanTitle,
       subtitle: cleanSubtitle ?? null,
       message: cleanSubtitle || cleanTitle,
@@ -182,14 +211,31 @@ export async function savePlacementBannerAction(
       updated_at: now,
     };
 
-    const { error } = await supabase.from('site_banners').upsert(payload, { onConflict: 'id' });
-    if (error) {
-      throw new Error(error.message || 'Unable to save banner.');
+    if (isUpdate) {
+      const { error } = await supabase
+        .from('site_banners')
+        .update(basePayload)
+        .eq('id', id);
+      if (error) {
+        throw new Error(error.message || 'Unable to update banner.');
+      }
+    } else {
+      const { data: inserted, error } = await supabase
+        .from('site_banners')
+        .insert({ id, ...basePayload })
+        .select('id')
+        .single();
+      if (error) {
+        throw new Error(error.message || 'Unable to save banner.');
+      }
+      if (inserted?.id) {
+        id = String(inserted.id);
+      }
     }
 
     await supabase.from('admin_audit_logs').insert({
       admin_id: adminId,
-      action: input.id ? 'banner:update_slide' : 'banner:create_slide',
+      action: isUpdate ? 'banner:update_slide' : 'banner:create_slide',
       target_type: 'site_banner',
       target_id: id,
       details: { placement: input.placement, bannerType: input.bannerType, title: cleanTitle },
@@ -201,7 +247,7 @@ export async function savePlacementBannerAction(
     id,
     placement: input.placement,
     bannerType: input.bannerType,
-    projectId: input.projectId ?? null,
+    projectId: isValidUuid(input.projectId) ? input.projectId : null,
     title: cleanTitle,
     subtitle: cleanSubtitle,
     imageUrl: safeImageUrl,
@@ -212,9 +258,18 @@ export async function savePlacementBannerAction(
     updatedAt: now,
   };
 
-  const exists = current.some((b) => b.id === id);
+  const exists = current.some(
+    (b) =>
+      b.id === id ||
+      (isAuto && b.placement === input.placement && b.bannerType === input.bannerType),
+  );
   const next = exists
-    ? current.map((b) => (b.id === id ? nextItem : b))
+    ? current.map((b) =>
+        b.id === id ||
+        (isAuto && b.placement === input.placement && b.bannerType === input.bannerType)
+          ? nextItem
+          : b,
+      )
     : [...current, nextItem];
 
   writeLocalPlacementBanners(next);
@@ -227,7 +282,7 @@ export async function deletePlacementBannerAction(
 ): Promise<PlacementBannerItem[]> {
   const adminId = await verifyAdminPermission('can_manage_banners');
 
-  if (isSupabaseConfigured && supabase) {
+  if (isSupabaseConfigured && supabase && isValidUuid(id)) {
     await supabase.from('site_banners').delete().eq('id', id);
     await supabase.from('admin_audit_logs').insert({
       admin_id: adminId,
@@ -252,9 +307,11 @@ export async function reorderPlacementBannersAction(
   const sb = supabase;
   if (isSupabaseConfigured && sb) {
     await Promise.all(
-      orderedIds.map((id, idx) =>
-        sb.from('site_banners').update({ sort_order: idx }).eq('id', id),
-      ),
+      orderedIds
+        .filter((id) => isValidUuid(id))
+        .map((id, idx) =>
+          sb.from('site_banners').update({ sort_order: idx }).eq('id', id),
+        ),
     );
     await sb.from('admin_audit_logs').insert({
       admin_id: adminId,

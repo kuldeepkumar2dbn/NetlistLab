@@ -3,6 +3,7 @@ import { ExternalLink, ImagePlus, Newspaper, Plus, Trash2 } from 'lucide-react';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { DeleteDemoModal } from '../../components/admin/DeleteDemoModal';
 import { Badge, Button, Card, Input, Select, Skeleton, Textarea } from '../../components/ui';
+import { NEWS_CATEGORIES } from '../../config/news-data';
 import {
   bulkDeleteDemoContent,
   deleteAdminContent,
@@ -16,14 +17,10 @@ import {
   type NewsItem,
 } from '../../lib/community-admin-service';
 
-const NEWS_CATEGORY_OPTIONS = [
-  { value: 'Hardware & Chips', label: 'Hardware & Chips' },
-  { value: 'AI & Hardware', label: 'AI & Hardware' },
-  { value: 'AI & Models', label: 'AI & Models' },
-  { value: 'Robotics & IoT', label: 'Robotics & IoT' },
-  { value: 'Web & DevTools', label: 'Web & DevTools' },
-  { value: 'Engineering', label: 'Engineering' },
-];
+const NEWS_CATEGORY_OPTIONS = NEWS_CATEGORIES.filter((c) => c !== 'All').map((c) => ({
+  value: c,
+  label: c,
+}));
 
 export function AdminNewsPage() {
   const [items, setItems] = useState<NewsItem[]>([]);

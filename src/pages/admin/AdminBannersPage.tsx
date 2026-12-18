@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -15,23 +15,32 @@ import {
 } from 'lucide-react';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { Badge, Button, Card, Input, Select, Skeleton } from '../../components/ui';
-import { NEWS_ARTICLES } from '../../config/news-data';
+import {
+  matchesNewsCategory,
+  NEWS_ARTICLES,
+  NEWS_CATEGORIES,
+  NEWS_UPDATED_EVENT,
+} from '../../config/news-data';
 import { deleteAdminContent } from '../../lib/admin-delete-service';
 import { fetchAdminProjects, type AdminProjectItem } from '../../lib/admin-service';
 import {
   deletePlacementBannerAction,
   fetchPlacementBanners,
+  isValidUuid,
   reorderPlacementBannersAction,
   savePlacementBannerAction,
   uploadBannerImage,
   type BannerPlacement,
   type PlacementBannerItem,
 } from '../../lib/banner-service';
+import { fetchPublishedNews, type NewsItem } from '../../lib/community-admin-service';
 
 export function AdminBannersPage() {
   const [activeTab, setActiveTab] = useState<BannerPlacement>('explore');
   const [banners, setBanners] = useState<PlacementBannerItem[]>([]);
   const [approvedProjects, setApprovedProjects] = useState<AdminProjectItem[]>([]);
+  const [liveNews, setLiveNews] = useState<NewsItem[]>([]);
+  const [newsCategoryFilter, setNewsCategoryFilter] = useState<string>('All');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PlacementBannerItem | null>(null);
@@ -51,14 +60,42 @@ export function AdminBannersPage() {
   const [adImageUrl, setAdImageUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
 
+  const refreshLiveNews = useCallback(async (category?: string) => {
+    try {
+      const rows = await fetchPublishedNews(
+        category && category !== 'All' ? { category } : undefined,
+      );
+      setLiveNews(rows);
+    } catch {
+      // Keep previous list on transient error
+    }
+  }, []);
+
   useEffect(() => {
-    Promise.all([fetchPlacementBanners(), fetchAdminProjects()])
-      .then(([bannerData, projectData]) => {
+    Promise.all([fetchPlacementBanners(), fetchAdminProjects(), fetchPublishedNews()])
+      .then(([bannerData, projectData, newsData]) => {
         setBanners(bannerData);
         setApprovedProjects(projectData.filter((p) => p.moderationStatus === 'approved'));
+        setLiveNews(newsData);
       })
       .finally(() => setLoading(false));
   }, []);
+
+  // Always fetch fresh news from public.news when opening News tab or changing category
+  useEffect(() => {
+    if (activeTab === 'news') {
+      void refreshLiveNews(newsCategoryFilter);
+    }
+  }, [activeTab, newsCategoryFilter, refreshLiveNews]);
+
+  // Listen for live news updates created/toggled/deleted in News Manager
+  useEffect(() => {
+    const handleNewsUpdated = () => {
+      void refreshLiveNews(newsCategoryFilter);
+    };
+    window.addEventListener(NEWS_UPDATED_EVENT, handleNewsUpdated);
+    return () => window.removeEventListener(NEWS_UPDATED_EVENT, handleNewsUpdated);
+  }, [newsCategoryFilter, refreshLiveNews]);
 
   const tabBanners = useMemo(
     () =>
@@ -96,6 +133,56 @@ export function AdminBannersPage() {
     );
   }, [approvedProjects, projectSearch]);
 
+  // Merge fresh DB news (newest first) with static fallback briefs, deduplicated by slug
+  const mergedNewsArticles = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      summary: string;
+      category: string;
+      coverImage?: string;
+      createdAt: string;
+    }> = [];
+
+    const sortedLive = [...liveNews].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+    for (const item of sortedLive) {
+      if (seen.has(item.slug)) continue;
+      seen.add(item.slug);
+      merged.push({
+        id: item.id,
+        slug: item.slug,
+        title: item.title,
+        summary: item.summary,
+        category: item.category,
+        coverImage: item.imageUrl,
+        createdAt: item.createdAt,
+      });
+    }
+
+    const sortedStatic = [...NEWS_ARTICLES].sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+    );
+    for (const article of sortedStatic) {
+      if (seen.has(article.slug)) continue;
+      seen.add(article.slug);
+      merged.push({
+        id: article.id,
+        slug: article.slug,
+        title: article.title,
+        summary: article.summary,
+        category: article.category,
+        coverImage: article.coverImage,
+        createdAt: article.publishedAt,
+      });
+    }
+
+    return merged;
+  }, [liveNews]);
+
   const pickerOptions = useMemo(() => {
     if (activeTab === 'explore') {
       return filteredProjects.map((p) => ({
@@ -104,18 +191,24 @@ export function AdminBannersPage() {
       }));
     }
     const q = projectSearch.trim().toLowerCase();
-    const newsOpts = NEWS_ARTICLES.filter(
-      (a) => !q || a.title.toLowerCase().includes(q) || a.category.toLowerCase().includes(q),
-    ).map((a) => ({
-      value: `news:${a.slug}`,
-      label: `[News] ${a.title}`,
-    }));
+    const newsOpts = mergedNewsArticles
+      .filter((a) => matchesNewsCategory(a.category, newsCategoryFilter))
+      .filter(
+        (a) =>
+          !q ||
+          a.title.toLowerCase().includes(q) ||
+          a.category.toLowerCase().includes(q),
+      )
+      .map((a) => ({
+        value: `news:${a.slug}`,
+        label: `[News · ${a.category}] ${a.title}`,
+      }));
     const projOpts = filteredProjects.map((p) => ({
       value: `project:${p.id}`,
       label: `[Project] ${p.title}`,
     }));
     return [...newsOpts, ...projOpts];
-  }, [activeTab, filteredProjects, projectSearch]);
+  }, [activeTab, filteredProjects, mergedNewsArticles, newsCategoryFilter, projectSearch]);
 
   function resetAdForm() {
     setEditingId(null);
@@ -140,7 +233,7 @@ export function AdminBannersPage() {
     try {
       const bannerType = activeTab === 'explore' ? 'auto_trending' : 'auto_latest_news';
       const updated = await savePlacementBannerAction({
-        id: autoBanner?.id,
+        id: autoBanner?.id && isValidUuid(autoBanner.id) ? autoBanner.id : undefined,
         placement: activeTab,
         bannerType,
         title:
@@ -178,7 +271,7 @@ export function AdminBannersPage() {
       let updated: PlacementBannerItem[];
       if (selectedTargetId.startsWith('news:')) {
         const slug = selectedTargetId.replace('news:', '');
-        const article = NEWS_ARTICLES.find((a) => a.slug === slug);
+        const article = mergedNewsArticles.find((a) => a.slug === slug);
         if (!article) throw new Error('Selected news article not found.');
         updated = await savePlacementBannerAction({
           placement: activeTab,
@@ -449,12 +542,26 @@ export function AdminBannersPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className={`grid grid-cols-1 gap-3 ${activeTab === 'news' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
               <Input
                 placeholder="Filter by title or author..."
                 value={projectSearch}
                 onChange={(e) => setProjectSearch(e.target.value)}
               />
+              {activeTab === 'news' && (
+                <Select
+                  aria-label="Filter news by category"
+                  value={newsCategoryFilter}
+                  onChange={(e) => {
+                    setNewsCategoryFilter(e.target.value);
+                    setSelectedTargetId('');
+                  }}
+                  options={NEWS_CATEGORIES.map((cat) => ({
+                    value: cat,
+                    label: cat === 'All' ? 'All Categories' : cat,
+                  }))}
+                />
+              )}
               <Select
                 aria-label="Select item to feature"
                 value={selectedTargetId}

@@ -5,8 +5,11 @@ import { NewsNoticeAdBanner } from '../components/news/NewsNoticeAdBanner';
 import { Badge, Button, Card, EmptyState, Input } from '../components/ui';
 import { SafeThumbnail } from '../components/ui/SafeThumbnail';
 import {
+  matchesNewsCategory,
   NEWS_ARTICLES,
   NEWS_CATEGORIES,
+  NEWS_UPDATED_EVENT,
+  normalizeNewsCategory,
   NewsArticle,
   NewsCategory,
 } from '../config/news-data';
@@ -18,6 +21,7 @@ const CATEGORY_BADGE_VARIANT: Record<NewsCategory, 'primary' | 'danger' | 'neutr
   'AI & Models': 'primary',
   'Robotics & IoT': 'danger',
   'Web & DevTools': 'primary',
+  'Engineering': 'neutral',
 };
 
 export function NewsPage() {
@@ -26,36 +30,40 @@ export function NewsPage() {
   const [liveArticles, setLiveArticles] = useState<NewsArticle[]>([]);
 
   useEffect(() => {
-    fetchPublishedNews()
-      .then((rows) => {
-        const mapped: NewsArticle[] = rows
-          .filter((r) => !NEWS_ARTICLES.some((a) => a.slug === r.slug))
-          .map((r) => ({
-            id: r.id,
-            slug: r.slug,
-            title: r.title,
-            category: (NEWS_CATEGORIES.includes(r.category as NewsCategory)
-              ? r.category
-              : 'Hardware & Chips') as NewsCategory,
-            summary: r.summary,
-            brief: r.content || r.summary,
-            keyTakeaways: r.content
-              ? r.content
-                  .split('\n')
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-                  .slice(0, 4)
-              : [],
-            coverImage: r.imageUrl || '/images/news-placeholder.jpg',
-            publishedAt: r.createdAt,
-            readTime: '3 min read',
-            sourceName: r.sourceName,
-            sourceUrl: r.sourceUrl,
-            tags: [r.category],
-          }));
-        setLiveArticles(mapped);
-      })
-      .catch(() => {});
+    const loadNews = () => {
+      fetchPublishedNews()
+        .then((rows) => {
+          const mapped: NewsArticle[] = rows
+            .filter((r) => !NEWS_ARTICLES.some((a) => a.slug === r.slug))
+            .map((r) => ({
+              id: r.id,
+              slug: r.slug,
+              title: r.title,
+              category: normalizeNewsCategory(r.category),
+              summary: r.summary,
+              brief: r.content || r.summary,
+              keyTakeaways: r.content
+                ? r.content
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 4)
+                : [],
+              coverImage: r.imageUrl || '/images/news-placeholder.jpg',
+              publishedAt: r.createdAt,
+              readTime: '3 min read',
+              sourceName: r.sourceName,
+              sourceUrl: r.sourceUrl,
+              tags: [r.category],
+            }));
+          setLiveArticles(mapped);
+        })
+        .catch(() => {});
+    };
+
+    loadNews();
+    window.addEventListener(NEWS_UPDATED_EVENT, loadNews);
+    return () => window.removeEventListener(NEWS_UPDATED_EVENT, loadNews);
   }, []);
 
   const allArticles = useMemo(() => [...liveArticles, ...NEWS_ARTICLES], [liveArticles]);
@@ -63,7 +71,7 @@ export function NewsPage() {
   const filteredArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allArticles.filter((article) => {
-      if (category !== 'All' && article.category !== category) return false;
+      if (!matchesNewsCategory(article.category, category)) return false;
       if (q) {
         const hay = `${article.title} ${article.summary} ${article.sourceName} ${article.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;

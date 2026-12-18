@@ -37,10 +37,24 @@ const FEATURE_LABELS: Record<string, string> = {
 
 function formatDuration(totalSeconds: number): string {
   const sec = Math.max(0, Math.round(totalSeconds));
-  const mins = Math.floor(sec / 60);
+  const hours = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
   const rem = sec % 60;
+  if (hours > 0) return `${hours}h ${mins}m`;
   if (mins === 0) return `${rem}s`;
   return `${mins}m ${rem}s`;
+}
+
+function formatRelativeTime(iso: string): string {
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return '—';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
 }
 
 export function AdminDataMatrixPage() {
@@ -190,7 +204,11 @@ export function AdminDataMatrixPage() {
             <p className="mt-2 font-mono text-2xl font-bold text-foreground">
               {formatDuration(data?.summary.avg_session_duration_sec ?? 0)}
             </p>
-            <p className="mt-1 text-[11px] text-muted">Capped at 30m per visit</p>
+            <p className="mt-1 text-[11px] text-muted">
+              {data?.summary.total_time_spent_sec
+                ? `Total: ${formatDuration(data.summary.total_time_spent_sec)}`
+                : 'Capped at 30m per visit'}
+            </p>
           </Card>
 
           <Card padding="md" className="border-border hover:border-[#DC2626]/40 dark:hover:border-[#F43F5E]/40">
@@ -384,6 +402,63 @@ export function AdminDataMatrixPage() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* Active Authenticated Users — Time Spent */}
+      <Card padding="lg" className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-[#0069FD]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-foreground">
+              Active Users &mdash; Time Spent
+            </h2>
+          </div>
+          <span className="text-xs text-muted">30s active heartbeat</span>
+        </div>
+
+        {!data?.active_users_time?.length ? (
+          <p className="py-8 text-center text-sm text-muted">
+            No signed-in user time recorded yet for this timeframe.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="min-w-full divide-y divide-border text-sm">
+              <thead className="bg-surface-subtle text-left text-xs font-semibold uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-4 py-3">User</th>
+                  <th className="px-4 py-3">Views</th>
+                  <th className="px-4 py-3">Sessions</th>
+                  <th className="px-4 py-3">Time Spent</th>
+                  <th className="px-4 py-3">Last Active</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border bg-card">
+                {data.active_users_time.map((user) => (
+                  <tr key={user.user_id} className="hover:bg-surface-subtle/50">
+                    <td className="px-4 py-3">
+                      <div className="text-xs font-semibold text-foreground">
+                        {user.display_name}
+                      </div>
+                      <div className="font-mono text-[11px] text-muted">@{user.handle}</div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-foreground-secondary">
+                      {user.views.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-foreground-secondary">
+                      {user.sessions.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0069FD] dark:text-[#60A5FA]">
+                      {formatDuration(user.total_time_sec)}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-muted">
+                      {formatRelativeTime(user.last_active_at)}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

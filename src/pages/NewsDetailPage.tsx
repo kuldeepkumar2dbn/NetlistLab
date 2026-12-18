@@ -12,9 +12,8 @@ import { Badge, Button, Card, EmptyState, Skeleton } from '../components/ui';
 import { SafeThumbnail } from '../components/ui/SafeThumbnail';
 import {
   NEWS_ARTICLES,
-  NEWS_CATEGORIES,
+  normalizeNewsCategory,
   type NewsArticle,
-  type NewsCategory,
 } from '../config/news-data';
 import { fetchPublishedNews } from '../lib/community-admin-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -26,6 +25,7 @@ const CATEGORY_BADGE_VARIANT: Record<string, 'primary' | 'danger' | 'neutral'> =
   'AI & Models': 'primary',
   'Robotics & IoT': 'danger',
   'Web & DevTools': 'primary',
+  'Engineering': 'neutral',
 };
 
 function mapNewsRowToArticle(row: {
@@ -44,9 +44,7 @@ function mapNewsRowToArticle(row: {
     id: row.id,
     slug: row.slug,
     title: row.title,
-    category: (NEWS_CATEGORIES.includes(row.category as NewsCategory)
-      ? row.category
-      : 'Hardware & Chips') as NewsCategory,
+    category: normalizeNewsCategory(row.category),
     summary: row.summary,
     brief: row.content || row.summary,
     keyTakeaways: row.content

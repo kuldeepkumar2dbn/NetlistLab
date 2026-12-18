@@ -81,6 +81,49 @@ export function setAnalyticsAccessToken(token: string | null) {
   cachedAccessToken = token;
 }
 
+async function fallbackRecordAnalyticsEvent(record: {
+  session_id: string;
+  event_type: AnalyticsEventType;
+  path: string;
+  target_label: string | null;
+  duration_sec: number;
+  device_type: 'mobile' | 'tablet' | 'desktop';
+  theme_mode: 'light' | 'dark';
+  referrer_source: string;
+}) {
+  if (!isSupabaseConfigured || !supabase) return;
+  try {
+    const { error: rpcError } = await supabase.rpc('record_analytics_event', {
+      p_session_id: record.session_id,
+      p_event_type: record.event_type,
+      p_path: record.path,
+      p_target_label: record.target_label,
+      p_duration_sec: record.duration_sec,
+      p_device_type: record.device_type,
+      p_theme_mode: record.theme_mode,
+      p_referrer_source: record.referrer_source,
+    });
+    if (!rpcError) return;
+
+    // Secondary fallback: direct RLS-validated insert (reads auth.uid() server-side)
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData.session?.user?.id ?? null;
+    await supabase.from('analytics_events').insert({
+      session_id: record.session_id,
+      user_id: userId,
+      event_type: record.event_type,
+      path: record.path,
+      target_label: record.target_label,
+      duration_sec: record.duration_sec,
+      device_type: record.device_type,
+      theme_mode: record.theme_mode,
+      referrer_source: record.referrer_source,
+    });
+  } catch {
+    // Never block UI on analytics failure
+  }
+}
+
 export function sendAnalyticsPayload(payload: {
   event_type: AnalyticsEventType;
   path: string;
@@ -98,7 +141,7 @@ export function sendAnalyticsPayload(payload: {
   const duration = Math.max(0, Math.min(1800, Math.round(payload.duration_sec ?? 0)));
   if (payload.event_type === 'page_dwell' && duration < 2) return;
 
-  const body = JSON.stringify({
+  const record = {
     session_id: getSessionId(),
     event_type: payload.event_type,
     path: normalizedPath,
@@ -107,8 +150,9 @@ export function sendAnalyticsPayload(payload: {
     device_type: getDeviceType(),
     theme_mode: getThemeMode(),
     referrer_source: getReferrerSource(),
-  });
+  };
 
+  const body = JSON.stringify(record);
   const endpoint = `${supabaseUrl}/functions/v1/analytics-ingest`;
 
   try {
@@ -127,9 +171,17 @@ export function sendAnalyticsPayload(payload: {
       },
       body,
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then((res) => {
+        if (!res.ok) {
+          void fallbackRecordAnalyticsEvent(record);
+        }
+      })
+      .catch(() => {
+        void fallbackRecordAnalyticsEvent(record);
+      });
   } catch {
-    // Never block UI on analytics failure
+    void fallbackRecordAnalyticsEvent(record);
   }
 }
 
@@ -155,7 +207,18 @@ export interface DataMatrixSummary {
   logged_in_users: number;
   guest_sessions: number;
   avg_session_duration_sec: number;
+  total_time_spent_sec?: number;
   submit_conversion_rate: number;
+}
+
+export interface DataMatrixActiveUserRow {
+  user_id: string;
+  handle: string;
+  display_name: string;
+  views: number;
+  sessions: number;
+  total_time_sec: number;
+  last_active_at: string;
 }
 
 export interface DataMatrixPageRow {
@@ -191,6 +254,7 @@ export interface DataMatrixBreakdownItem {
 export interface AdminDataMatrixResponse {
   summary: DataMatrixSummary;
   page_matrix: DataMatrixPageRow[];
+  active_users_time?: DataMatrixActiveUserRow[];
   daily_trend: DataMatrixDailyPoint[];
   feature_engagement: DataMatrixFeatureRow[];
   top_searches: DataMatrixSearchRow[];
@@ -210,9 +274,11 @@ export async function fetchAdminDataMatrix(daysBack: number): Promise<AdminDataM
         logged_in_users: 0,
         guest_sessions: 0,
         avg_session_duration_sec: 0,
+        total_time_spent_sec: 0,
         submit_conversion_rate: 0,
       },
       page_matrix: [],
+      active_users_time: [],
       daily_trend: [],
       feature_engagement: [],
       top_searches: [],

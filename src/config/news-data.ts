@@ -3,7 +3,10 @@ export type NewsCategory =
   | 'AI & Hardware'
   | 'AI & Models'
   | 'Robotics & IoT'
-  | 'Web & DevTools';
+  | 'Web & DevTools'
+  | 'Engineering';
+
+export const NEWS_UPDATED_EVENT = 'netlistlab:news-updated';
 
 export interface NewsArticle {
   id: string;
@@ -30,7 +33,33 @@ export const NEWS_CATEGORIES: Array<'All' | NewsCategory> = [
   'AI & Models',
   'Robotics & IoT',
   'Web & DevTools',
+  'Engineering',
 ];
+
+export function normalizeNewsCategory(rawCategory: string | undefined | null): NewsCategory {
+  const cleaned = (rawCategory ?? '').trim().toLowerCase();
+  if (!cleaned) return 'Hardware & Chips';
+  const match = NEWS_CATEGORIES.find(
+    (cat) => cat !== 'All' && cat.toLowerCase() === cleaned,
+  );
+  if (match && match !== 'All') return match;
+  if (cleaned.includes('ai') && cleaned.includes('hardware')) return 'AI & Hardware';
+  if (cleaned.includes('ai')) return 'AI & Models';
+  if (cleaned.includes('robot') || cleaned.includes('iot')) return 'Robotics & IoT';
+  if (cleaned.includes('web') || cleaned.includes('dev')) return 'Web & DevTools';
+  if (cleaned.includes('engineer')) return 'Engineering';
+  return 'Hardware & Chips';
+}
+
+export function matchesNewsCategory(
+  articleCategory: string | undefined | null,
+  selectedCategory: string,
+): boolean {
+  const target = selectedCategory.trim().toLowerCase();
+  if (!target || target === 'all') return true;
+  const normalizedArticle = (articleCategory ?? '').trim().toLowerCase();
+  return normalizedArticle === target || normalizeNewsCategory(articleCategory).toLowerCase() === target;
+}
 
 export const NEWS_ARTICLES: NewsArticle[] = [
   {

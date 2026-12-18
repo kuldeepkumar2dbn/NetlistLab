@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { NEWS_BANNERS, NewsBannerType } from '../../config/news-banners';
-import { NEWS_ARTICLES } from '../../config/news-data';
+import { NEWS_ARTICLES, NEWS_UPDATED_EVENT } from '../../config/news-data';
 import { SAMPLE_PROJECTS } from '../../data/sampleCatalog';
 import { fetchPlacementBanners, type PlacementBannerItem } from '../../lib/banner-service';
 import { fetchPublishedNews } from '../../lib/community-admin-service';
@@ -141,8 +141,13 @@ export function NewsNoticeAdBanner() {
     }
 
     load().catch(() => {});
+    const onNewsUpdated = () => {
+      load().catch(() => {});
+    };
+    window.addEventListener(NEWS_UPDATED_EVENT, onNewsUpdated);
     return () => {
       active = false;
+      window.removeEventListener(NEWS_UPDATED_EVENT, onNewsUpdated);
     };
   }, []);
 
