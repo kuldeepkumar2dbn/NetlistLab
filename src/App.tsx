@@ -115,6 +115,9 @@ const AdminAccessPage = lazy(() =>
 const AdminDataMatrixPage = lazy(() =>
   import('./pages/admin/AdminDataMatrixPage').then((m) => ({ default: m.AdminDataMatrixPage })),
 );
+const AdminStorePage = lazy(() =>
+  import('./pages/admin/AdminStorePage').then((m) => ({ default: m.AdminStorePage })),
+);
 
 function RouteFallback() {
   return (
@@ -233,6 +236,7 @@ export function App() {
                 <Route path="news" element={<AdminNewsPage />} />
                 <Route path="opportunities" element={<AdminOpportunitiesPage />} />
                 <Route path="mentors" element={<AdminMentorsPage />} />
+                <Route path="store" element={<AdminStorePage />} />
                 <Route path="access" element={<AdminAccessPage />} />
                 <Route path="audit" element={<AdminAuditPage />} />
                 <Route path="projects" element={<AdminProjectsPage />} />

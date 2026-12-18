@@ -14,6 +14,7 @@ import {
   Settings2,
   ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
   Users,
 } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
@@ -41,6 +42,7 @@ const adminNav: AdminNavItem[] = [
   { to: '/admin/news', label: 'News Manager', icon: <Newspaper className="h-4 w-4" />, end: false, permissionKey: 'can_manage_news' },
   { to: '/admin/opportunities', label: 'Opportunities', icon: <Briefcase className="h-4 w-4" />, end: false, permissionKey: 'can_manage_opportunities' },
   { to: '/admin/mentors', label: 'Mentors', icon: <GraduationCap className="h-4 w-4" />, end: false, permissionKey: 'can_approve_mentors' },
+  { to: '/admin/store', label: 'Store Manager', icon: <ShoppingBag className="h-4 w-4" />, end: false, permissionKey: 'can_manage_store' },
   { to: '/admin/access', label: 'Admin Access', icon: <KeyRound className="h-4 w-4" />, end: false, fullAdminOnly: true },
   { to: '/admin/audit', label: 'Audit Logs', icon: <History className="h-4 w-4" />, end: false, fullAdminOnly: true },
   { to: '/admin/projects', label: 'Projects', icon: <FolderKanban className="h-4 w-4" />, end: false, fullAdminOnly: true },

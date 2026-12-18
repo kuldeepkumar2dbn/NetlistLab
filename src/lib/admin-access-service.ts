@@ -41,6 +41,11 @@ export const ADMIN_PERMISSION_OPTIONS: Array<{
     label: 'View Data Matrix Analytics',
     description: 'Inspect aggregated page dwell times, traffic trends, and student search insights.',
   },
+  {
+    key: 'can_manage_store',
+    label: 'Manage NetlistLab Store',
+    description: 'Add, edit, list/delist, and delete NetlistLab Store components and kits.',
+  },
 ];
 
 export interface AdminAccessGrantItem {
