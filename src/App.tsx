@@ -70,6 +70,9 @@ const PrivacyPolicyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })),
 );
+const StorePage = lazy(() =>
+  import('./pages/StorePage').then((m) => ({ default: m.StorePage })),
+);
 const AdminLayout = lazy(() =>
   import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })),
 );
@@ -185,6 +188,7 @@ export function App() {
               <Route path="/teams" element={<TeamsPage />} />
               <Route path="/mentors" element={<MentorsPage />} />
               <Route path="/opportunities" element={<OpportunitiesPage />} />
+              <Route path="/store" element={<StorePage />} />
               <Route path="/recruiter" element={<RecruiterDashboardPage />} />
               <Route path="/verify/:code" element={<VerifyCertificatePage />} />
               <Route
