@@ -18,6 +18,7 @@ export interface AdminProjectItem {
   moderationNote?: string;
   isFeatured: boolean;
   featuredOrder: number;
+  isDemo: boolean;
   liveUrl?: string | null;
   videoUrl?: string | null;
   bomCount: number;
@@ -141,7 +142,7 @@ export async function fetchAdminProjects(): Promise<AdminProjectItem[]> {
     try {
       const { data, error } = await supabase
         .from('projects')
-        .select('id, slug, title, summary, moderation_status, moderation_note, is_featured, featured_order, live_url, created_at')
+        .select('id, slug, title, summary, moderation_status, moderation_note, is_featured, featured_order, is_demo, live_url, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data && data.length > 0) {
@@ -156,6 +157,7 @@ export async function fetchAdminProjects(): Promise<AdminProjectItem[]> {
           moderationNote: row.moderation_note ? String(row.moderation_note) : undefined,
           isFeatured: Boolean(row.is_featured),
           featuredOrder: Number(row.featured_order ?? 0),
+          isDemo: Boolean(row.is_demo),
           liveUrl: row.live_url ? String(row.live_url) : null,
           bomCount: 0,
           createdAt: String(row.created_at),
@@ -182,6 +184,7 @@ export async function fetchAdminProjects(): Promise<AdminProjectItem[]> {
       moderationNote: ov?.note,
       isFeatured: ov?.isFeatured ?? idx < 3,
       featuredOrder: ov?.featuredOrder ?? idx,
+      isDemo: true,
       liveUrl: p.live_url,
       videoUrl: p.universal_metadata?.videoUrl ?? null,
       bomCount: p.universal_metadata?.bom?.length ?? 0,

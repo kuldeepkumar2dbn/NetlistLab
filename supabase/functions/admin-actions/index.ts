@@ -149,6 +149,106 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: true, deletedId: targetId });
     }
 
+    if (action === 'bulk_delete_demo') {
+      const { entity } = body as { entity: 'projects' | 'news' };
+      if (entity !== 'projects' && entity !== 'news') {
+        return jsonResponse({ error: 'Invalid entity for bulk_delete_demo' }, 400);
+      }
+
+      const perm = entity === 'projects' ? 'can_moderate_projects' : 'can_manage_news';
+      if (!hasPerm(perm)) {
+        return jsonResponse({ error: `Forbidden: Missing ${perm} permission` }, 403);
+      }
+
+      const selectCols = entity === 'projects' ? 'id, thumbnail_url' : 'id, image_url';
+      const { data: demoRows, error: fetchErr } = await adminClient
+        .from(entity)
+        .select(selectCols)
+        .eq('is_demo', true);
+
+      if (fetchErr) {
+        return jsonResponse({ error: `Failed to query demo ${entity}: ${fetchErr.message}` }, 500);
+      }
+
+      const rows = (demoRows ?? []) as Array<Record<string, unknown>>;
+      if (rows.length === 0) {
+        return jsonResponse({ ok: true, deletedCount: 0 });
+      }
+
+      // Clean up internal Supabase Storage files for demo rows only
+      for (const row of rows) {
+        const mediaUrl = (row.thumbnail_url ?? row.image_url) as string | undefined;
+        if (typeof mediaUrl === 'string' && mediaUrl.includes('/storage/v1/object/public/')) {
+          try {
+            const afterPublic = mediaUrl.split('/storage/v1/object/public/')[1];
+            if (afterPublic) {
+              const slashIdx = afterPublic.indexOf('/');
+              if (slashIdx > 0) {
+                const bucket = afterPublic.slice(0, slashIdx);
+                const objectPath = decodeURIComponent(afterPublic.slice(slashIdx + 1));
+                await adminClient.storage.from(bucket).remove([objectPath]);
+              }
+            }
+          } catch {
+            // Ignore storage cleanup errors
+          }
+        }
+      }
+
+      const { error: delErr } = await adminClient
+        .from(entity)
+        .delete()
+        .eq('is_demo', true);
+
+      if (delErr) {
+        return jsonResponse({ error: `Failed to delete demo ${entity}: ${delErr.message}` }, 500);
+      }
+
+      await adminClient.from('admin_audit_logs').insert({
+        actor_id: actorId,
+        action: `bulk_delete_demo_${entity}`,
+        target_type: entity,
+        target_id: null,
+        metadata: { deleted_count: rows.length },
+      });
+
+      return jsonResponse({ ok: true, deletedCount: rows.length });
+    }
+
+    if (action === 'toggle_demo_flag') {
+      const { entity, targetId, isDemo } = body as {
+        entity: 'projects' | 'news';
+        targetId: string;
+        isDemo: boolean;
+      };
+      if ((entity !== 'projects' && entity !== 'news') || !targetId || typeof isDemo !== 'boolean') {
+        return jsonResponse({ error: 'Invalid toggle_demo_flag parameters' }, 400);
+      }
+      const perm = entity === 'projects' ? 'can_moderate_projects' : 'can_manage_news';
+      if (!hasPerm(perm)) {
+        return jsonResponse({ error: `Forbidden: Missing ${perm} permission` }, 403);
+      }
+
+      const { error: updErr } = await adminClient
+        .from(entity)
+        .update({ is_demo: isDemo })
+        .eq('id', targetId);
+
+      if (updErr) {
+        return jsonResponse({ error: `Failed to update demo flag: ${updErr.message}` }, 500);
+      }
+
+      await adminClient.from('admin_audit_logs').insert({
+        actor_id: actorId,
+        action: `toggle_demo_${entity}`,
+        target_type: entity,
+        target_id: targetId,
+        metadata: { is_demo: isDemo },
+      });
+
+      return jsonResponse({ ok: true, isDemo });
+    }
+
     if (!isFullAdmin && !(action === 'moderate_project' && hasPerm('can_moderate_projects'))) {
       return jsonResponse({ error: 'Forbidden: Full administrator privileges required' }, 403);
     }

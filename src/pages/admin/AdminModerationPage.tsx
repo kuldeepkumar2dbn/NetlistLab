@@ -13,9 +13,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
+import { DeleteDemoModal } from '../../components/admin/DeleteDemoModal';
 import { ProjectVideoPlayer } from '../../components/engine/ProjectVideoPlayer';
 import { Badge, Button, Card, EmptyState, Input, Select, Skeleton } from '../../components/ui';
-import { deleteAdminContent } from '../../lib/admin-delete-service';
+import {
+  bulkDeleteDemoContent,
+  deleteAdminContent,
+  toggleDemoFlagAction,
+} from '../../lib/admin-delete-service';
 import { scanForLeakedSecrets } from '../../lib/security';
 import {
   fetchAdminProjects,
@@ -37,11 +42,14 @@ export function AdminModerationPage() {
   const [projects, setProjects] = useState<AdminProjectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('all');
+  const [demoFilter, setDemoFilter] = useState<'all' | 'demo' | 'real'>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [inspecting, setInspecting] = useState<AdminProjectItem | null>(null);
   const [rejectNote, setRejectNote] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<AdminProjectItem | null>(null);
+  const [deleteDemoOpen, setDeleteDemoOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -56,10 +64,15 @@ export function AdminModerationPage() {
     [projects],
   );
 
+  const demoCount = useMemo(() => projects.filter((p) => p.isDemo).length, [projects]);
+  const realCount = useMemo(() => projects.filter((p) => !p.isDemo).length, [projects]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return projects.filter((p) => {
       if (statusTab !== 'all' && p.moderationStatus !== statusTab) return false;
+      if (demoFilter === 'demo' && !p.isDemo) return false;
+      if (demoFilter === 'real' && p.isDemo) return false;
       if (categoryFilter !== 'all' && p.categoryName !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -69,7 +82,7 @@ export function AdminModerationPage() {
         p.categoryName.toLowerCase().includes(q)
       );
     });
-  }, [projects, statusTab, categoryFilter, query]);
+  }, [projects, statusTab, demoFilter, categoryFilter, query]);
 
   async function handleModerate(projectId: string, status: ModerationStatus, note?: string) {
     if (status === 'rejected' && (!note || note.trim().length < 3)) {
@@ -109,6 +122,39 @@ export function AdminModerationPage() {
       );
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleToggleDemo(project: AdminProjectItem) {
+    setBusyId(project.id);
+    setFeedback(null);
+    const nextDemo = !project.isDemo;
+    try {
+      await toggleDemoFlagAction('projects', project.id, nextDemo);
+      setProjects((prev) =>
+        prev.map((p) => (p.id === project.id ? { ...p, isDemo: nextDemo } : p)),
+      );
+      setFeedback(`Marked "${project.title}" as ${nextDemo ? 'Demo' : 'Real Submission'}.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to update demo status.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleBulkDeleteDemo() {
+    setBulkBusy(true);
+    setFeedback(null);
+    try {
+      const deletedCount = await bulkDeleteDemoContent('projects');
+      const refreshed = await fetchAdminProjects();
+      setProjects(refreshed);
+      setDeleteDemoOpen(false);
+      setFeedback(`Deleted ${deletedCount} demo project${deletedCount === 1 ? '' : 's'}. Real submissions untouched.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'Unable to delete demo projects.');
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -169,6 +215,43 @@ export function AdminModerationPage() {
         </div>
       )}
 
+      {/* Demo vs Real Segmented Filter + Bulk Delete */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg border border-border bg-surface-subtle p-1 text-xs">
+          {(
+            [
+              { id: 'all', label: `All (${projects.length})` },
+              { id: 'demo', label: `Demo Only (${demoCount})` },
+              { id: 'real', label: `Real Submissions (${realCount})` },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setDemoFilter(opt.id)}
+              className={`rounded-md px-3 py-1 font-medium transition-colors ${
+                demoFilter === opt.id
+                  ? 'bg-[#0069FD] text-white shadow-sm'
+                  : 'text-foreground-secondary hover:text-foreground'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {demoCount > 0 && (
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => setDeleteDemoOpen(true)}
+            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+          >
+            Delete All Demo ({demoCount})
+          </Button>
+        )}
+      </div>
+
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-1.5">
         {STATUS_TABS.map((tab) => (
@@ -217,6 +300,11 @@ export function AdminModerationPage() {
                   >
                     {project.moderationStatus}
                   </Badge>
+                  {project.isDemo && (
+                    <Badge variant="primary" className="font-mono text-[10px]">
+                      DEMO
+                    </Badge>
+                  )}
                   {project.isFeatured && (
                     <Badge variant="primary" className="gap-1">
                       <Star className="h-3 w-3 fill-current" />
@@ -278,6 +366,15 @@ export function AdminModerationPage() {
                     Approve
                   </Button>
                 )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busyId === project.id}
+                  onClick={() => handleToggleDemo(project)}
+                  title={project.isDemo ? 'Reclassify as Real Submission' : 'Mark as Demo'}
+                >
+                  {project.isDemo ? 'Mark as Real' : 'Mark as Demo'}
+                </Button>
                 <Button
                   size="sm"
                   variant="danger"
@@ -438,6 +535,15 @@ export function AdminModerationPage() {
         busy={Boolean(deleteTarget && busyId === deleteTarget.id)}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
+
+      <DeleteDemoModal
+        open={deleteDemoOpen}
+        demoCount={demoCount}
+        entityLabel="projects"
+        busy={bulkBusy}
+        onCancel={() => setDeleteDemoOpen(false)}
+        onConfirm={handleBulkDeleteDemo}
       />
     </div>
   );

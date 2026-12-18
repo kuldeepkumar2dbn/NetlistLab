@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, ImagePlus, Newspaper, Plus, Trash2 } from 'lucide-react';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
+import { DeleteDemoModal } from '../../components/admin/DeleteDemoModal';
 import { Badge, Button, Card, Input, Select, Skeleton, Textarea } from '../../components/ui';
-import { deleteAdminContent } from '../../lib/admin-delete-service';
+import {
+  bulkDeleteDemoContent,
+  deleteAdminContent,
+  toggleDemoFlagAction,
+} from '../../lib/admin-delete-service';
 import { uploadBannerImage } from '../../lib/banner-service';
 import {
   createNewsAction,
@@ -23,7 +28,10 @@ export function AdminNewsPage() {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [demoFilter, setDemoFilter] = useState<'all' | 'demo' | 'real'>('all');
   const [deleteTarget, setDeleteTarget] = useState<NewsItem | null>(null);
+  const [deleteDemoOpen, setDeleteDemoOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -34,7 +42,16 @@ export function AdminNewsPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [sourceName, setSourceName] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
+  const [markAsDemo, setMarkAsDemo] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  const demoCount = useMemo(() => items.filter((i) => i.isDemo).length, [items]);
+  const realCount = useMemo(() => items.filter((i) => !i.isDemo).length, [items]);
+  const visibleItems = useMemo(() => {
+    if (demoFilter === 'demo') return items.filter((i) => i.isDemo);
+    if (demoFilter === 'real') return items.filter((i) => !i.isDemo);
+    return items;
+  }, [items, demoFilter]);
 
   useEffect(() => {
     fetchAllNewsAdmin()
@@ -74,6 +91,7 @@ export function AdminNewsPage() {
         sourceName: sourceName || 'NetlistLab',
         sourceUrl: sourceUrl || undefined,
         isPublished: true,
+        isDemo: markAsDemo,
       });
       setItems(updated);
       setTitle('');
@@ -82,6 +100,7 @@ export function AdminNewsPage() {
       setImageUrl('');
       setSourceName('');
       setSourceUrl('');
+      setMarkAsDemo(false);
       setStatusMsg('News article published.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to publish news.');
@@ -100,6 +119,39 @@ export function AdminNewsPage() {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to update publish state.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleToggleDemo(item: NewsItem) {
+    setBusy(true);
+    setErrorMsg(null);
+    const nextDemo = !item.isDemo;
+    try {
+      await toggleDemoFlagAction('news', item.id, nextDemo);
+      setItems((prev) =>
+        prev.map((x) => (x.id === item.id ? { ...x, isDemo: nextDemo } : x)),
+      );
+      setStatusMsg(`Marked "${item.title}" as ${nextDemo ? 'Demo' : 'Real'}.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to update demo status.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleBulkDeleteDemo() {
+    setBulkBusy(true);
+    setErrorMsg(null);
+    try {
+      const deletedCount = await bulkDeleteDemoContent('news');
+      const refreshed = await fetchAllNewsAdmin();
+      setItems(refreshed);
+      setDeleteDemoOpen(false);
+      setStatusMsg(`Deleted ${deletedCount} demo news article${deletedCount === 1 ? '' : 's'}. Real articles untouched.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to delete demo news.');
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -217,7 +269,16 @@ export function AdminNewsPage() {
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground-secondary">
+              <input
+                type="checkbox"
+                checked={markAsDemo}
+                onChange={(e) => setMarkAsDemo(e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-[#0069FD]"
+              />
+              <span>Mark as Demo content (unchecked = Real)</span>
+            </label>
             <Button type="submit" size="sm" isLoading={busy} leftIcon={<Plus className="h-4 w-4" />}>
               Publish News
             </Button>
@@ -226,14 +287,50 @@ export function AdminNewsPage() {
       </Card>
 
       <Card padding="lg" className="space-y-4">
-        <h2 className="text-sm font-bold text-foreground">Published &amp; Draft News ({items.length})</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-foreground">Published &amp; Draft News ({items.length})</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-border bg-surface-subtle p-1 text-xs">
+              {(
+                [
+                  { id: 'all', label: `All (${items.length})` },
+                  { id: 'demo', label: `Demo Only (${demoCount})` },
+                  { id: 'real', label: `Real Submissions (${realCount})` },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDemoFilter(opt.id)}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    demoFilter === opt.id
+                      ? 'bg-[#0069FD] text-white shadow-sm'
+                      : 'text-foreground-secondary hover:text-foreground'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {demoCount > 0 && (
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => setDeleteDemoOpen(true)}
+                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+              >
+                Delete All Demo ({demoCount})
+              </Button>
+            )}
+          </div>
+        </div>
         {loading ? (
           <Skeleton className="h-32 w-full rounded-xl" />
-        ) : items.length === 0 ? (
-          <p className="text-xs text-muted">No custom news articles uploaded yet.</p>
+        ) : visibleItems.length === 0 ? (
+          <p className="text-xs text-muted">No news articles match this filter.</p>
         ) : (
           <div className="space-y-3">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <div
                 key={item.id}
                 className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3 sm:flex-row sm:items-center"
@@ -241,6 +338,11 @@ export function AdminNewsPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate text-sm font-semibold text-foreground">{item.title}</span>
+                    {item.isDemo && (
+                      <Badge variant="primary" className="font-mono text-[10px]">
+                        DEMO
+                      </Badge>
+                    )}
                     <Badge variant="neutral">{item.category}</Badge>
                     <Badge variant={item.isPublished ? 'success' : 'warning'}>
                       {item.isPublished ? 'Published' : 'Unpublished'}
@@ -264,6 +366,14 @@ export function AdminNewsPage() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => handleToggleDemo(item)}
+                  >
+                    {item.isDemo ? 'Mark as Real' : 'Mark as Demo'}
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -296,6 +406,15 @@ export function AdminNewsPage() {
         busy={busy}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+      />
+
+      <DeleteDemoModal
+        open={deleteDemoOpen}
+        demoCount={demoCount}
+        entityLabel="news articles"
+        busy={bulkBusy}
+        onCancel={() => setDeleteDemoOpen(false)}
+        onConfirm={handleBulkDeleteDemo}
       />
     </div>
   );

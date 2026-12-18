@@ -232,6 +232,7 @@ Deno.serve(async (req) => {
         published_at: publishedAt,
         live_url: liveUrl?.trim() || null,
         repo_url: repoUrl?.trim() || null,
+        is_demo: false,
       })
       .select('id, slug, moderation_status')
       .single();

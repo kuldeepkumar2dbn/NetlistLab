@@ -20,6 +20,7 @@ export interface NewsItem {
   sourceUrl?: string;
   imageUrl?: string;
   isPublished: boolean;
+  isDemo: boolean;
   createdAt: string;
 }
 
@@ -58,7 +59,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
     try {
       const { data, error } = await supabase
         .from('news')
-        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, created_at')
+        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, is_demo, created_at')
         .eq('is_published', true)
         .order('created_at', { ascending: false });
 
@@ -74,6 +75,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
           sourceUrl: row.source_url ? String(row.source_url) : undefined,
           imageUrl: row.image_url ? String(row.image_url) : undefined,
           isPublished: Boolean(row.is_published),
+          isDemo: Boolean(row.is_demo),
           createdAt: String(row.created_at),
         }));
       }
@@ -96,6 +98,7 @@ export async function fetchPublishedNews(): Promise<NewsItem[]> {
     sourceUrl: a.sourceUrl,
     imageUrl: a.coverImage,
     isPublished: true,
+    isDemo: true,
     createdAt: a.publishedAt,
   }));
 }
@@ -107,7 +110,7 @@ export async function fetchAllNewsAdmin(): Promise<NewsItem[]> {
     try {
       const { data, error } = await supabase
         .from('news')
-        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, created_at')
+        .select('id, title, slug, summary, content, category, source_name, source_url, image_url, is_published, is_demo, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data) {
@@ -122,6 +125,7 @@ export async function fetchAllNewsAdmin(): Promise<NewsItem[]> {
           sourceUrl: row.source_url ? String(row.source_url) : undefined,
           imageUrl: row.image_url ? String(row.image_url) : undefined,
           isPublished: Boolean(row.is_published),
+          isDemo: Boolean(row.is_demo),
           createdAt: String(row.created_at),
         }));
       }
@@ -142,6 +146,7 @@ export async function createNewsAction(input: {
   sourceName: string;
   sourceUrl?: string;
   isPublished?: boolean;
+  isDemo?: boolean;
 }): Promise<NewsItem[]> {
   const adminId = await verifyAdminPermission('can_manage_news');
 
@@ -172,6 +177,7 @@ export async function createNewsAction(input: {
   const id = crypto.randomUUID();
   const slug = slugifyNews(title);
   const isPublished = input.isPublished ?? true;
+  const isDemo = input.isDemo ?? false;
   const createdAt = new Date().toISOString();
 
   if (isSupabaseConfigured && supabase) {
@@ -187,6 +193,7 @@ export async function createNewsAction(input: {
       image_url: safeImageUrl ?? null,
       published_by: adminId,
       is_published: isPublished,
+      is_demo: isDemo,
       created_at: createdAt,
     });
     if (error) throw new Error(error.message || 'Unable to publish news.');
@@ -212,6 +219,7 @@ export async function createNewsAction(input: {
       sourceUrl: safeSourceUrl,
       imageUrl: safeImageUrl,
       isPublished,
+      isDemo,
       createdAt,
     },
     ...readLocalNews(),
