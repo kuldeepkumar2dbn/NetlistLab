@@ -116,9 +116,9 @@ export function AdminLayout() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-6 lg:flex-row">
-        <aside className="w-full shrink-0 lg:w-60">
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:h-[calc(100vh-4rem)] lg:overflow-hidden lg:px-8">
+      <div className="flex flex-col gap-6 lg:h-full lg:flex-row lg:overflow-hidden">
+        <aside className="admin-scrollbar w-full shrink-0 pb-4 lg:h-full lg:w-60 lg:overflow-y-auto">
           <Card padding="sm">
             <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted">
               {isSubadmin ? 'NetlistLab Sub-Admin' : 'NetlistLab Admin'}
@@ -145,7 +145,7 @@ export function AdminLayout() {
           </Card>
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div className="admin-scrollbar min-w-0 flex-1 lg:h-full lg:overflow-y-auto lg:pb-6 lg:pr-2">
           {subadminBlocked ? (
             <Card padding="lg" className="text-center">
               <ShieldAlert className="mx-auto h-8 w-8 text-[#DC2626] dark:text-[#F43F5E]" />
