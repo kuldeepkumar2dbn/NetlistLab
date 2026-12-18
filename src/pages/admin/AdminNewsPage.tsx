@@ -18,6 +18,7 @@ import {
 
 const NEWS_CATEGORY_OPTIONS = [
   { value: 'Hardware & Chips', label: 'Hardware & Chips' },
+  { value: 'AI & Hardware', label: 'AI & Hardware' },
   { value: 'AI & Models', label: 'AI & Models' },
   { value: 'Robotics & IoT', label: 'Robotics & IoT' },
   { value: 'Web & DevTools', label: 'Web & DevTools' },

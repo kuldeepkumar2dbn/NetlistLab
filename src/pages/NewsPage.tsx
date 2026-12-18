@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Clock, Copy, Newspaper, Search, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Clock, Newspaper, Search } from 'lucide-react';
 import { NewsNoticeAdBanner } from '../components/news/NewsNoticeAdBanner';
 import { Badge, Button, Card, EmptyState, Input } from '../components/ui';
 import { SafeThumbnail } from '../components/ui/SafeThumbnail';
@@ -14,18 +14,15 @@ import { fetchPublishedNews } from '../lib/community-admin-service';
 
 const CATEGORY_BADGE_VARIANT: Record<NewsCategory, 'primary' | 'danger' | 'neutral'> = {
   'Hardware & Chips': 'danger',
+  'AI & Hardware': 'primary',
   'AI & Models': 'primary',
   'Robotics & IoT': 'danger',
   'Web & DevTools': 'primary',
 };
 
 export function NewsPage() {
-  const { slug } = useParams<{ slug?: string }>();
-  const navigate = useNavigate();
-
   const [category, setCategory] = useState<'All' | NewsCategory>('All');
   const [query, setQuery] = useState('');
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [liveArticles, setLiveArticles] = useState<NewsArticle[]>([]);
 
   useEffect(() => {
@@ -63,22 +60,6 @@ export function NewsPage() {
 
   const allArticles = useMemo(() => [...liveArticles, ...NEWS_ARTICLES], [liveArticles]);
 
-  const selectedArticle: NewsArticle | null = useMemo(() => {
-    if (!slug) return null;
-    return allArticles.find((item) => item.slug === slug) ?? null;
-  }, [slug, allArticles]);
-
-  useEffect(() => {
-    if (!selectedArticle) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        navigate('/news');
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedArticle, navigate]);
-
   const filteredArticles = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allArticles.filter((article) => {
@@ -90,13 +71,6 @@ export function NewsPage() {
       return true;
     });
   }, [category, query, allArticles]);
-
-  function handleCopyLink(articleSlug: string) {
-    const url = `${window.location.origin}/news/${articleSlug}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setCopiedSlug(articleSlug);
-    window.setTimeout(() => setCopiedSlug((curr) => (curr === articleSlug ? null : curr)), 1500);
-  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
@@ -177,10 +151,9 @@ export function NewsPage() {
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredArticles.map((article) => (
-            <button
+            <Link
               key={article.id}
-              type="button"
-              onClick={() => navigate(`/news/${article.slug}`)}
+              to={`/news/${article.slug}`}
               className="group block text-left"
             >
               <Card
@@ -232,114 +205,8 @@ export function NewsPage() {
                   </div>
                 </div>
               </Card>
-            </button>
+            </Link>
           ))}
-        </div>
-      )}
-
-      {/* Interactive "Read in Brief" Modal / Drawer */}
-      {selectedArticle && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selectedArticle.title}
-          onClick={() => navigate('/news')}
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card/95 px-6 py-4 backdrop-blur-md">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={CATEGORY_BADGE_VARIANT[selectedArticle.category]}>
-                  {selectedArticle.category}
-                </Badge>
-                <span className="font-mono text-xs text-muted">
-                  {selectedArticle.sourceName} · {selectedArticle.publishedAt} ·{' '}
-                  {selectedArticle.readTime}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/news')}
-                aria-label="Close brief reader"
-                className="rounded-lg p-1.5 text-muted hover:bg-surface-subtle hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-6 p-6">
-              <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-zinc-950">
-                <SafeThumbnail
-                  src={selectedArticle.coverImage}
-                  alt={selectedArticle.title}
-                  categoryHint={selectedArticle.category}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <h2 className="text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
-                {selectedArticle.title}
-              </h2>
-
-              <div className="space-y-2">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                  The Brief
-                </p>
-                <p className="max-w-2xl text-sm leading-relaxed text-foreground-secondary sm:text-base">
-                  {selectedArticle.brief}
-                </p>
-              </div>
-
-              <div className="space-y-2.5 rounded-xl border border-border bg-surface-subtle/50 p-4">
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
-                  Key Takeaways
-                </p>
-                <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground-secondary">
-                  {selectedArticle.keyTakeaways.map((point, idx) => (
-                    <li key={idx}>{point}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedArticle.tags.map((tag) => (
-                    <Link
-                      key={tag}
-                      to={`/explore?tech=${encodeURIComponent(tag)}`}
-                      className="rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs font-medium text-foreground-secondary transition-colors hover:border-primary/40 hover:text-primary"
-                    >
-                      #{tag}
-                    </Link>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleCopyLink(selectedArticle.slug)}
-                    leftIcon={
-                      copiedSlug === selectedArticle.slug ? (
-                        <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )
-                    }
-                  >
-                    {copiedSlug === selectedArticle.slug ? 'Copied' : 'Copy Link'}
-                  </Button>
-                  <Button type="button" size="sm" onClick={() => navigate('/news')}>
-                    Close
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -1,5 +1,6 @@
 export type NewsCategory =
   | 'Hardware & Chips'
+  | 'AI & Hardware'
   | 'AI & Models'
   | 'Robotics & IoT'
   | 'Web & DevTools';
@@ -25,6 +26,7 @@ export interface NewsArticle {
 export const NEWS_CATEGORIES: Array<'All' | NewsCategory> = [
   'All',
   'Hardware & Chips',
+  'AI & Hardware',
   'AI & Models',
   'Robotics & IoT',
   'Web & DevTools',

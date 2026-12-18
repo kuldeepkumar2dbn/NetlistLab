@@ -58,6 +58,9 @@ const VerifyCertificatePage = lazy(() =>
 const NewsPage = lazy(() =>
   import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })),
 );
+const NewsDetailPage = lazy(() =>
+  import('./pages/NewsDetailPage').then((m) => ({ default: m.NewsDetailPage })),
+);
 const CommunityPage = lazy(() =>
   import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })),
 );
@@ -161,7 +164,7 @@ export function App() {
               <Route path="/categories" element={<CategoriesPage />} />
               <Route path="/categories/:slug" element={<CategoryDetailPage />} />
               <Route path="/news" element={<NewsPage />} />
-              <Route path="/news/:slug" element={<NewsPage />} />
+              <Route path="/news/:slug" element={<NewsDetailPage />} />
               <Route path="/community" element={<CommunityPage />} />
               <Route path="/community/:slug" element={<CommunityThreadPage />} />
               <Route
