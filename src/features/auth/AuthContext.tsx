@@ -157,10 +157,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) {
       return { error: 'Backend authentication is not configured yet (.env missing).' };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       // Generic message to prevent account enumeration
       return { error: 'Invalid email or password.' };
+    }
+    if (data.user) {
+      await loadProfile(data.user.id, data.user);
     }
     return { error: null };
   };

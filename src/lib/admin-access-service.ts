@@ -74,16 +74,20 @@ function writeLocalGrants(items: AdminAccessGrantItem[]) {
   }
 }
 
+export function hasAnyAdminAccess(profile: ProfileSummary | null | undefined): boolean {
+  if (!profile) return false;
+  if (profile.role === 'admin' || profile.role === 'subadmin') return true;
+  if (!profile.admin_permissions) return false;
+  return Object.values(profile.admin_permissions).some((v) => v === true);
+}
+
 export function hasProfileAdminPermission(
   profile: ProfileSummary | null | undefined,
   permKey: AdminPermissionKey,
 ): boolean {
   if (!profile) return false;
   if (profile.role === 'admin') return true;
-  if (profile.role === 'subadmin') {
-    return Boolean(profile.admin_permissions?.[permKey]);
-  }
-  return false;
+  return Boolean(profile.admin_permissions?.[permKey]);
 }
 
 export async function verifyFullAdminSession(): Promise<string> {
@@ -121,8 +125,8 @@ export async function verifyAdminPermission(permKey?: AdminPermissionKey): Promi
 
     if (data?.role === 'admin') return authUserId;
 
-    if (data?.role === 'subadmin' && permKey) {
-      const perms = (data.admin_permissions as AdminPermissions | null) ?? {};
+    if (permKey) {
+      const perms = (data?.admin_permissions as AdminPermissions | null) ?? {};
       if (perms[permKey] === true) return authUserId;
     }
 

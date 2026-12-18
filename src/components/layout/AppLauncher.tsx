@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Grip, Shield } from 'lucide-react';
 import { APP_LAUNCHER_ITEMS, type AppLauncherItem } from '../../config/navigation';
 import { useAuth } from '../../features/auth/useAuth';
+import { hasAnyAdminAccess } from '../../lib/admin-access-service';
 
 export function AppLauncher() {
   const [open, setOpen] = useState(false);
@@ -11,7 +12,7 @@ export function AppLauncher() {
   const { profile } = useAuth();
 
   const items: AppLauncherItem[] =
-    profile?.role === 'admin'
+    hasAnyAdminAccess(profile)
       ? [
           ...APP_LAUNCHER_ITEMS,
           {

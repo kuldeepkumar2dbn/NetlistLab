@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
 import { useAuth } from '../../features/auth/useAuth';
+import { hasAnyAdminAccess } from '../../lib/admin-access-service';
 import { supabase } from '../../lib/supabase';
 
 interface RequireAuthProps {
@@ -57,7 +58,7 @@ export function RequireAuth({
   }
 
   const hasAdminAccess =
-    profile?.role === 'admin' || (allowSubadmin && profile?.role === 'subadmin');
+    profile?.role === 'admin' || (allowSubadmin && hasAnyAdminAccess(profile));
 
   if (requireAdmin && !hasAdminAccess) {
     return (

@@ -4,6 +4,7 @@ import { ChevronDown, LogOut, Menu, Plus, Search, Shield, User, X } from 'lucide
 import { APP_LAUNCHER_ITEMS } from '../../config/navigation';
 import { SITE_CONFIG } from '../../config/site';
 import { useAuth } from '../../features/auth/useAuth';
+import { hasAnyAdminAccess } from '../../lib/admin-access-service';
 import { CommandPaletteSearch } from '../search/CommandPaletteSearch';
 import { Button, Logo, ThemeSwitcher } from '../ui';
 import { AppLauncher } from './AppLauncher';
@@ -151,7 +152,7 @@ export function Navbar() {
 
           {user ? (
             <div className="flex flex-shrink-0 items-center gap-2">
-              {profile?.role === 'admin' && (
+              {hasAnyAdminAccess(profile) && (
                 <Link to="/admin" className="flex-shrink-0">
                   <Button variant="ghost" size="sm" className="whitespace-nowrap" leftIcon={<Shield className="h-4 w-4 text-primary" />}>
                     Admin
@@ -277,7 +278,7 @@ export function Navbar() {
                     Dashboard
                   </Button>
                 </Link>
-                {profile?.role === 'admin' && (
+                {hasAnyAdminAccess(profile) && (
                   <Link to="/admin" onClick={() => setMobileOpen(false)}>
                     <Button variant="outline" className="w-full">
                       Admin Dashboard

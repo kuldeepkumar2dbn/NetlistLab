@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
   Briefcase,
@@ -18,7 +18,11 @@ import {
 } from 'lucide-react';
 import { Button, Card, Skeleton } from '../ui';
 import { useAuth } from '../../features/auth/useAuth';
-import { hasProfileAdminPermission, type AdminPermissionKey } from '../../lib/admin-access-service';
+import {
+  hasAnyAdminAccess,
+  hasProfileAdminPermission,
+  type AdminPermissionKey,
+} from '../../lib/admin-access-service';
 
 interface AdminNavItem {
   to: string;
@@ -59,7 +63,7 @@ export function AdminLayout() {
   }
 
   const isAdmin = profile?.role === 'admin';
-  const isSubadmin = profile?.role === 'subadmin';
+  const isSubadmin = !isAdmin && hasAnyAdminAccess(profile);
 
   if (!user || (!isAdmin && !isSubadmin)) {
     return (
@@ -104,6 +108,10 @@ export function AdminLayout() {
       (currentNavMatch.permissionKey ? !hasProfileAdminPermission(profile, currentNavMatch.permissionKey) : true));
 
   const firstAllowedRoute = visibleNav[0]?.to ?? '/';
+
+  if (isSubadmin && location.pathname === '/admin' && visibleNav.length > 0) {
+    return <Navigate to={firstAllowedRoute} replace />;
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
