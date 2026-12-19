@@ -366,6 +366,7 @@ export async function uploadBannerImage(file: File): Promise<string> {
   return dataUrl;
 }
 
+const NEWS_IMAGES_BUCKET = 'news-images';
 const INLINE_NEWS_IMAGE_TYPES = new Set([
   'image/png',
   'image/jpeg',
@@ -413,8 +414,44 @@ export async function uploadInlineNewsImage(file: File): Promise<string> {
   }
 
   if (isSupabaseConfigured && supabase) {
+    // 1. Primary path: server-side Edge Function using service-role key
+    //    (verifies admin OR subadmin with can_manage_news === true, bypasses Storage RLS).
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+
+    if (supabaseUrl && supabaseAnonKey && accessToken) {
+      try {
+        const formData = new FormData();
+        formData.append('file', uploadBlob, `inline.${ext}`);
+        const res = await fetch(`${supabaseUrl}/functions/v1/news-upload-image`, {
+          method: 'POST',
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: formData,
+        });
+
+        if (res.ok) {
+          const json = (await res.json()) as { url?: string };
+          if (json.url) return json.url;
+        } else if (res.status === 401 || res.status === 403 || res.status === 400) {
+          const errJson = (await res.json().catch(() => ({}))) as { error?: string };
+          throw new Error(errJson.error || 'Not authorized to upload news images.');
+        }
+      } catch (err) {
+        if (err instanceof Error && /not authorized|forbidden|only png|5 mb|invalid/i.test(err.message)) {
+          throw err;
+        }
+        // Fall through to direct Storage upload if Edge Function isn't deployed yet
+      }
+    }
+
+    // 2. Fallback: direct upload to public 'news-images' bucket (protected by migration 024 RLS)
     const { error } = await supabase.storage
-      .from(BANNER_IMAGES_BUCKET)
+      .from(NEWS_IMAGES_BUCKET)
       .upload(filePath, uploadBlob, {
         contentType: uploadContentType,
         cacheControl: '3600',
@@ -422,10 +459,13 @@ export async function uploadInlineNewsImage(file: File): Promise<string> {
       });
 
     if (error) {
-      throw new Error(error.message || 'Failed to upload inline image.');
+      throw new Error(
+        error.message ||
+          'Failed to upload inline image. Run migration 024 or deploy the news-upload-image Edge Function.',
+      );
     }
 
-    const { data: pub } = supabase.storage.from(BANNER_IMAGES_BUCKET).getPublicUrl(filePath);
+    const { data: pub } = supabase.storage.from(NEWS_IMAGES_BUCKET).getPublicUrl(filePath);
     if (pub?.publicUrl) {
       return pub.publicUrl;
     }
