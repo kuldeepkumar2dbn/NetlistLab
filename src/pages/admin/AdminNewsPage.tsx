@@ -1,21 +1,35 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, ImagePlus, Newspaper, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bold,
+  ExternalLink,
+  Eye,
+  Heading2,
+  ImagePlus,
+  Link2,
+  List,
+  Newspaper,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { DeleteDemoModal } from '../../components/admin/DeleteDemoModal';
-import { Badge, Button, Card, Input, Select, Skeleton, Textarea } from '../../components/ui';
+import { NewsArticleBody } from '../../components/news/NewsArticleBody';
+import { Badge, Button, Card, Input, Select, Skeleton } from '../../components/ui';
 import { NEWS_CATEGORIES } from '../../config/news-data';
 import {
   bulkDeleteDemoContent,
   deleteAdminContent,
   toggleDemoFlagAction,
 } from '../../lib/admin-delete-service';
-import { uploadBannerImage } from '../../lib/banner-service';
+import { uploadBannerImage, uploadInlineNewsImage } from '../../lib/banner-service';
 import {
   createNewsAction,
   fetchAllNewsAdmin,
   toggleNewsPublishedAction,
   type NewsItem,
 } from '../../lib/community-admin-service';
+import { sanitizeExternalUrl } from '../../lib/security';
 
 const NEWS_CATEGORY_OPTIONS = NEWS_CATEGORIES.filter((c) => c !== 'All').map((c) => ({
   value: c,
@@ -42,6 +56,14 @@ export function AdminNewsPage() {
   const [sourceUrl, setSourceUrl] = useState('');
   const [markAsDemo, setMarkAsDemo] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  // Rich inline editor state
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [editorMode, setEditorMode] = useState<'write' | 'preview'>('write');
+  const [uploadingInlineImage, setUploadingInlineImage] = useState(false);
+  const [showInlineUrlBox, setShowInlineUrlBox] = useState(false);
+  const [inlineImgUrlInput, setInlineImgUrlInput] = useState('');
+  const [inlineImgCaptionInput, setInlineImgCaptionInput] = useState('');
 
   const demoCount = useMemo(() => items.filter((i) => i.isDemo).length, [items]);
   const realCount = useMemo(() => items.filter((i) => !i.isDemo).length, [items]);
@@ -72,6 +94,87 @@ export function AdminNewsPage() {
       setUploadingImage(false);
       e.target.value = '';
     }
+  }
+
+  function insertAtCursor(snippet: string, selectStartOffset?: number, selectEndOffset?: number) {
+    setEditorMode('write');
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setContent((prev) => `${prev}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart ?? content.length;
+    const end = el.selectionEnd ?? content.length;
+    const next = `${content.slice(0, start)}${snippet}${content.slice(end)}`;
+    setContent(next);
+
+    window.requestAnimationFrame(() => {
+      const target = bodyTextareaRef.current;
+      if (!target) return;
+      target.focus();
+      const nextStart = start + (selectStartOffset ?? snippet.length);
+      const nextEnd = start + (selectEndOffset ?? snippet.length);
+      target.setSelectionRange(nextStart, nextEnd);
+    });
+  }
+
+  function wrapSelection(prefix: string, suffix: string, placeholder: string) {
+    setEditorMode('write');
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setContent((prev) => `${prev}${prefix}${placeholder}${suffix}`);
+      return;
+    }
+    const start = el.selectionStart ?? content.length;
+    const end = el.selectionEnd ?? content.length;
+    const selected = content.slice(start, end) || placeholder;
+    const snippet = `${prefix}${selected}${suffix}`;
+    const next = `${content.slice(0, start)}${snippet}${content.slice(end)}`;
+    setContent(next);
+
+    window.requestAnimationFrame(() => {
+      const target = bodyTextareaRef.current;
+      if (!target) return;
+      target.focus();
+      target.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+    });
+  }
+
+  async function handleInsertInlineImageFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingInlineImage(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const publicUrl = await uploadInlineNewsImage(file);
+      const captionInput = window.prompt('Optional image caption (leave blank for none):', '');
+      const cleanCaption = (captionInput ?? '').replace(/[\]\r\n]/g, '').trim();
+      const markdown = `\n\n![${cleanCaption}](${publicUrl})\n\n`;
+      insertAtCursor(markdown);
+      setStatusMsg('Inline image inserted into article body.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Inline image upload failed.');
+    } finally {
+      setUploadingInlineImage(false);
+      e.target.value = '';
+    }
+  }
+
+  function handleInsertInlineImageUrl() {
+    setErrorMsg(null);
+    const trimmedUrl = inlineImgUrlInput.trim();
+    const safeUrl = sanitizeExternalUrl(trimmedUrl);
+    if (!safeUrl) {
+      setErrorMsg('Please enter a valid https:// image URL.');
+      return;
+    }
+    const cleanCaption = inlineImgCaptionInput.replace(/[\]\r\n]/g, '').trim();
+    insertAtCursor(`\n\n![${cleanCaption}](${safeUrl})\n\n`);
+    setInlineImgUrlInput('');
+    setInlineImgCaptionInput('');
+    setShowInlineUrlBox(false);
+    setStatusMsg('Inline image URL inserted into article body.');
   }
 
   async function handleCreate(e: React.FormEvent) {
@@ -219,13 +322,162 @@ export function AdminNewsPage() {
             placeholder="Concise 1-2 sentence brief..."
           />
 
-          <Textarea
-            label="Full Content"
-            rows={4}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Detailed engineering summary and takeaways..."
-          />
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="news-article-body"
+                className="block text-xs font-semibold text-foreground"
+              >
+                Full Content
+              </label>
+              <div
+                role="tablist"
+                aria-label="Article editor mode"
+                className="inline-flex rounded-lg border border-border bg-surface-subtle p-0.5 text-[11px]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === 'write'}
+                  onClick={() => setEditorMode('write')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                    editorMode === 'write'
+                      ? 'bg-[#0069FD] text-white shadow-sm'
+                      : 'text-foreground-secondary hover:text-foreground'
+                  }`}
+                >
+                  <Pencil className="h-3 w-3" />
+                  <span>Write</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === 'preview'}
+                  onClick={() => setEditorMode('preview')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                    editorMode === 'preview'
+                      ? 'bg-[#0069FD] text-white shadow-sm'
+                      : 'text-foreground-secondary hover:text-foreground'
+                  }`}
+                >
+                  <Eye className="h-3 w-3" />
+                  <span>Preview</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Compact Formatting & Inline Image Toolbar */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-t-xl border border-b-0 border-border bg-surface-subtle px-2.5 py-2">
+              <label
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#0069FD]/35 bg-[#0069FD]/10 px-2.5 py-1 text-xs font-semibold text-[#0069FD] transition-colors hover:bg-[#0069FD]/20 dark:text-[#60A5FA]"
+                title="Upload and insert image at cursor (PNG, JPG, WebP, GIF · max 5 MB)"
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>{uploadingInlineImage ? 'Uploading...' : 'Insert Image'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  disabled={uploadingInlineImage}
+                  onChange={handleInsertInlineImageFile}
+                />
+              </label>
+
+              <button
+                type="button"
+                onClick={() => setShowInlineUrlBox((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground-secondary transition-colors hover:border-[#0069FD]/40 hover:text-foreground"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Insert Image URL</span>
+              </button>
+
+              <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+
+              <button
+                type="button"
+                onClick={() => wrapSelection('**', '**', 'bold text')}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-foreground-secondary transition-colors hover:bg-card hover:text-foreground"
+                title="Bold"
+                aria-label="Bold"
+              >
+                <Bold className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => insertAtCursor('\n\n## Subheading\n\n', 5, 15)}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-foreground-secondary transition-colors hover:bg-card hover:text-foreground"
+                title="Subheading"
+                aria-label="Subheading"
+              >
+                <Heading2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => insertAtCursor('\n- Bullet point', 3, 15)}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-foreground-secondary transition-colors hover:bg-card hover:text-foreground"
+                title="Bullet List"
+                aria-label="Bullet List"
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => wrapSelection('[', '](https://example.com)', 'link text')}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-foreground-secondary transition-colors hover:bg-card hover:text-foreground"
+                title="Insert Link"
+                aria-label="Insert Link"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {showInlineUrlBox && (
+              <div className="flex flex-col gap-2 border-x border-border bg-surface-subtle/60 p-3 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <Input
+                    label="External Image URL (https://...)"
+                    value={inlineImgUrlInput}
+                    onChange={(e) => setInlineImgUrlInput(e.target.value)}
+                    placeholder="https://images.example.com/diagram.png"
+                  />
+                </div>
+                <div className="sm:w-56">
+                  <Input
+                    label="Caption (Optional)"
+                    value={inlineImgCaptionInput}
+                    onChange={(e) => setInlineImgCaptionInput(e.target.value)}
+                    placeholder="e.g. Block diagram"
+                  />
+                </div>
+                <Button type="button" size="sm" variant="primary" onClick={handleInsertInlineImageUrl}>
+                  Insert
+                </Button>
+              </div>
+            )}
+
+            {editorMode === 'write' ? (
+              <textarea
+                id="news-article-body"
+                ref={bodyTextareaRef}
+                rows={8}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Write paragraphs separated by blank lines. Click 'Insert Image' to place diagrams or screenshots directly between paragraphs..."
+                className="w-full rounded-b-xl border border-border bg-card px-3.5 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted focus:border-[#0069FD] focus:outline-none focus:ring-2 focus:ring-[#0069FD]/20"
+              />
+            ) : (
+              <div className="min-h-[200px] rounded-b-xl border border-border bg-card p-5">
+                {content.trim() ? (
+                  <NewsArticleBody content={content} />
+                ) : (
+                  <p className="text-xs text-muted">
+                    Nothing to preview yet. Switch to Write mode and add paragraphs or inline images.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input

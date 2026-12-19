@@ -366,6 +366,77 @@ export async function uploadBannerImage(file: File): Promise<string> {
   return dataUrl;
 }
 
+const INLINE_NEWS_IMAGE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+const MAX_INLINE_NEWS_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export async function uploadInlineNewsImage(file: File): Promise<string> {
+  await verifyAdminPermission('can_manage_news');
+
+  if (!INLINE_NEWS_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Only PNG, JPG, WebP, and GIF images are supported.');
+  }
+  if (file.size > MAX_INLINE_NEWS_IMAGE_BYTES) {
+    throw new Error('Inline image must be 5 MB or smaller.');
+  }
+
+  const isGif = file.type === 'image/gif';
+  const ext = isGif
+    ? 'gif'
+    : file.type === 'image/png'
+      ? 'png'
+      : file.type === 'image/webp'
+        ? 'webp'
+        : 'jpg';
+  const filePath = `inline/${crypto.randomUUID()}.${ext}`;
+
+  let uploadBlob: Blob = file;
+  let uploadContentType = file.type;
+  let fallbackDataUrl = '';
+
+  if (!isGif) {
+    const compressed = await compressImageFile(file, 1600, 0.85);
+    uploadBlob = compressed.blob;
+    uploadContentType = compressed.contentType;
+    fallbackDataUrl = compressed.dataUrl;
+  } else {
+    fallbackDataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.storage
+      .from(BANNER_IMAGES_BUCKET)
+      .upload(filePath, uploadBlob, {
+        contentType: uploadContentType,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (error) {
+      throw new Error(error.message || 'Failed to upload inline image.');
+    }
+
+    const { data: pub } = supabase.storage.from(BANNER_IMAGES_BUCKET).getPublicUrl(filePath);
+    if (pub?.publicUrl) {
+      return pub.publicUrl;
+    }
+  }
+
+  if (!fallbackDataUrl) {
+    throw new Error('Unable to read image file.');
+  }
+  return fallbackDataUrl;
+}
+
 export async function recordProjectView(projectId: string): Promise<void> {
   if (!projectId || !isSupabaseConfigured || !supabase) return;
   try {

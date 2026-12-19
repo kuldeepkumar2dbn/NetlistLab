@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Newspaper,
 } from 'lucide-react';
+import { NewsArticleBody } from '../components/news/NewsArticleBody';
 import { Badge, Button, Card, EmptyState, Skeleton } from '../components/ui';
 import { SafeThumbnail } from '../components/ui/SafeThumbnail';
 import {
@@ -258,13 +259,11 @@ export function NewsDetailPage() {
           </div>
 
           <Card padding="lg" className="space-y-6">
-            <div className="max-w-3xl space-y-4">
+            <div className="space-y-4">
               <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0069FD] dark:text-[#60A5FA]">
                 Full Brief
               </p>
-              <div className="whitespace-pre-line text-base leading-relaxed text-foreground-secondary">
-                {article.brief}
-              </div>
+              <NewsArticleBody content={article.brief} />
             </div>
 
             {article.keyTakeaways.length > 0 && (
