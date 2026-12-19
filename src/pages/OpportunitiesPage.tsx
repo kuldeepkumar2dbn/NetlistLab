@@ -1,9 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Briefcase, Calendar, ExternalLink, MapPin, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  Calendar,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { Badge, Button, Card, EmptyState, Input, Modal, Textarea } from '../components/ui';
 import { useAuth } from '../features/auth/useAuth';
 import { trackEvent } from '../lib/analytics';
 import { fetchActiveOpportunities, type OpportunityItem } from '../lib/community-admin-service';
+import {
+  fetchPublicOrganizationBadges,
+  type PublicOrgBadge,
+} from '../lib/organization-service';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isValidHttpUrl } from '../lib/validation';
 
@@ -27,6 +42,7 @@ function getOpportunityTypeBadgeClass(type: string): string {
 export function OpportunitiesPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<OpportunityItem[]>([]);
+  const [orgBadges, setOrgBadges] = useState<Record<string, PublicOrgBadge>>({});
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'job' | 'internship' | 'freelancing'>('all');
   const [applyTarget, setApplyTarget] = useState<OpportunityItem | null>(null);
@@ -35,8 +51,11 @@ export function OpportunitiesPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchActiveOpportunities()
-      .then(setItems)
+    Promise.all([fetchActiveOpportunities(), fetchPublicOrganizationBadges()])
+      .then(([oppRows, badges]) => {
+        setItems(oppRows);
+        setOrgBadges(badges);
+      })
       .catch(() => {});
   }, []);
 
@@ -81,14 +100,25 @@ export function OpportunitiesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="border-b border-border pb-6">
-        <Badge variant="primary">Career &amp; Opportunity Ecosystem</Badge>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-          Jobs, Internships &amp; Freelancing
-        </h1>
-        <p className="mt-1.5 text-sm text-foreground-secondary">
-          Discover verified engineering jobs, internships, and freelancing gigs curated on NetlistLab.
-        </p>
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div>
+          <Badge variant="primary">Career &amp; Opportunity Ecosystem</Badge>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+            Jobs, Internships &amp; Freelancing
+          </h1>
+          <p className="mt-1.5 text-sm text-foreground-secondary">
+            Discover verified engineering jobs, internships, and freelancing gigs curated on NetlistLab.
+          </p>
+        </div>
+        <Link to="/opportunities/post" className="shrink-0">
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<Building2 className="h-4 w-4" />}
+          >
+            Post an Opportunity / For Companies
+          </Button>
+        </Link>
       </div>
 
       <Card padding="md" className="mt-6 space-y-4">
@@ -154,10 +184,28 @@ export function OpportunitiesPage() {
 
                     <div>
                       <h2 className="text-xl font-semibold text-foreground">{op.title}</h2>
-                      <p className="text-xs font-medium text-muted">
-                        {op.organization}
-                        {op.compensation ? ` · ${op.compensation}` : ''}
-                      </p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-muted">
+                        <span>
+                          {op.organization}
+                          {op.compensation ? ` · ${op.compensation}` : ''}
+                        </span>
+                        {op.organizationId &&
+                          orgBadges[op.organizationId]?.verificationStatus ===
+                            'verified_company' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#0069FD]/30 bg-[#0069FD]/10 px-2 py-0.5 text-[10px] font-semibold text-[#0069FD] dark:text-[#60A5FA]">
+                              <BadgeCheck className="h-3 w-3" />
+                              <span>Verified Company</span>
+                            </span>
+                          )}
+                        {op.organizationId &&
+                          orgBadges[op.organizationId]?.verificationStatus ===
+                            'emerging_startup' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                              <Sparkles className="h-3 w-3" />
+                              <span>Emerging Team</span>
+                            </span>
+                          )}
+                      </div>
                     </div>
 
                     <p className="text-sm text-foreground-secondary">{op.description}</p>
@@ -188,6 +236,15 @@ export function OpportunitiesPage() {
                       >
                         <Button variant="danger" size="sm" rightIcon={<ExternalLink className="h-3.5 w-3.5" />}>
                           Apply Now
+                        </Button>
+                      </a>
+                    ) : op.applyEmail ? (
+                      <a
+                        href={`mailto:${op.applyEmail}?subject=${encodeURIComponent(`Application: ${op.title}`)}`}
+                        onClick={() => trackEvent('project_action', 'opportunity_click')}
+                      >
+                        <Button variant="danger" size="sm" leftIcon={<Mail className="h-3.5 w-3.5" />}>
+                          Apply via Email
                         </Button>
                       </a>
                     ) : (

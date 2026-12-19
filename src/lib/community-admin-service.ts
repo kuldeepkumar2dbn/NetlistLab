@@ -313,6 +313,11 @@ export interface OpportunityItem {
   title: string;
   opportunityType: OpportunityType | string;
   organization: string;
+  organizationId?: string | null;
+  approvalStatus?: 'pending' | 'approved' | 'rejected';
+  compensationType?: string;
+  compensationRange?: string;
+  applyEmail?: string;
   locationMode: LocationMode;
   location: string;
   compensation?: string;
@@ -356,6 +361,11 @@ function mapOpportunityRow(row: Record<string, unknown>): OpportunityItem {
     title: String(row.title),
     opportunityType: String(row.opportunity_type ?? 'internship'),
     organization: String(row.organization ?? 'NetlistLab Partner'),
+    organizationId: row.organization_id ? String(row.organization_id) : null,
+    approvalStatus: (row.approval_status as 'pending' | 'approved' | 'rejected') ?? 'approved',
+    compensationType: row.compensation_type ? String(row.compensation_type) : undefined,
+    compensationRange: row.compensation_range ? String(row.compensation_range) : undefined,
+    applyEmail: row.apply_email ? String(row.apply_email) : undefined,
     locationMode: (row.location_mode as LocationMode) ?? 'remote',
     location: String(row.location ?? 'Remote'),
     compensation: row.compensation ? String(row.compensation) : undefined,
@@ -373,12 +383,14 @@ export async function fetchActiveOpportunities(): Promise<OpportunityItem[]> {
     try {
       const { data, error } = await supabase
         .from('opportunities')
-        .select('id, title, opportunity_type, organization, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
+        .select('id, title, opportunity_type, organization, organization_id, approval_status, compensation_type, compensation_range, apply_email, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
         .or('is_active.eq.true,is_published.eq.true')
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        return data.map((r) => mapOpportunityRow(r as Record<string, unknown>));
+        return data
+          .map((r) => mapOpportunityRow(r as Record<string, unknown>))
+          .filter((item) => item.approvalStatus !== 'pending' && item.approvalStatus !== 'rejected');
       }
     } catch {
       // Fallback
@@ -395,7 +407,7 @@ export async function fetchAllOpportunitiesAdmin(): Promise<OpportunityItem[]> {
     try {
       const { data, error } = await supabase
         .from('opportunities')
-        .select('id, title, opportunity_type, organization, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
+        .select('id, title, opportunity_type, organization, organization_id, approval_status, compensation_type, compensation_range, apply_email, location_mode, location, compensation, skills, required_skills, description, apply_url, deadline, is_active, is_published, created_at')
         .order('created_at', { ascending: false });
 
       if (!error && data) {

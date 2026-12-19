@@ -25,6 +25,9 @@ export function Footer() {
         </div>
 
         <nav aria-label="Footer utility links" className="flex flex-wrap items-center gap-5">
+          <Link to="/opportunities/post" className="font-medium text-[#0069FD] transition-colors hover:underline dark:text-[#60A5FA]">
+            For Companies
+          </Link>
           <Link to="/about" className="transition-colors hover:text-[#0069FD] dark:hover:text-[#60A5FA]">
             About
           </Link>

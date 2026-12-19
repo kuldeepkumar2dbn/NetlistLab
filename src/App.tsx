@@ -49,6 +49,9 @@ const ResumeBuilderPage = lazy(() =>
 const OpportunitiesPage = lazy(() =>
   import('./pages/OpportunitiesPage').then((m) => ({ default: m.OpportunitiesPage })),
 );
+const PostOpportunityPage = lazy(() =>
+  import('./pages/PostOpportunityPage').then((m) => ({ default: m.PostOpportunityPage })),
+);
 const RecruiterDashboardPage = lazy(() =>
   import('./pages/RecruiterDashboardPage').then((m) => ({ default: m.RecruiterDashboardPage })),
 );
@@ -194,6 +197,22 @@ export function App() {
               <Route path="/teams" element={<TeamsPage />} />
               <Route path="/mentors" element={<MentorsPage />} />
               <Route path="/opportunities" element={<OpportunitiesPage />} />
+              <Route
+                path="/opportunities/post"
+                element={
+                  <RequireAuth>
+                    <PostOpportunityPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/hire"
+                element={
+                  <RequireAuth>
+                    <PostOpportunityPage />
+                  </RequireAuth>
+                }
+              />
               <Route path="/store" element={<StorePage />} />
               <Route path="/recruiter" element={<RecruiterDashboardPage />} />
               <Route path="/verify/:code" element={<VerifyCertificatePage />} />
